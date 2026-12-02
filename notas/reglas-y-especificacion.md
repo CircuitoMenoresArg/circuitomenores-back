@@ -94,14 +94,18 @@ Ante igualdad de **Partidos Ganados**, se ordena aplicando **estrictamente este 
   - Garantizar un descanso mínimo entre partidos consecutivos de una misma pareja (al menos 1 turno de descanso entre partidos cuando la agenda lo permita, priorizando no programar turnos pegados).
 
 ### 3.6. Armado de Llaves Híbrido y Promoción de Categoría (Sábado → Domingo)
-- **Plantillas + Edición Manual:** el sistema sugiere plantillas prearmadas según la cantidad de zonas de la categoría (contemplando Byes en Octavos/Cuartos para los mejores primeros), y el organizador puede reasignar manualmente qué etiqueta de clasificación va a cada casillero.
+- **Clasificación por formato:**
+  - En **Escuelita (`D5` a `D1`)** clasifican **todas** las parejas de cada zona a las llaves del domingo (soportando hasta `Dieciseisavos`, cuadro de 32 con Byes).
+  - En **Competencia (`Competencia E` a `A`)** clasifican por defecto los **2 primeros** de cada zona (`1°` y `2°`), contemplando Byes en Octavos/Cuartos para los mejores primeros.
+- **Plantillas + Edición Manual:** el sistema sugiere plantillas prearmadas según la cantidad de zonas y clasificados de la categoría, y el organizador puede reasignar manualmente qué etiqueta de clasificación va a cada casillero.
 - **Reemplazo y recálculo automático:**
   - Al finalizar todos los partidos de una zona, las etiquetas (ej. `[1° Zona A]`) se resuelven automáticamente por la pareja clasificada.
   - Cada partido de llave debe estar encadenado al siguiente (`PartidoSiguienteId` + `SlotSiguiente: 1 | 2`).
   - Si se corrige un resultado en zona (o un resultado previo en llave), el sistema **recalcula y reubica** automáticamente a la pareja correcta en la llave (bloqueando/advirtiendo si el partido siguiente ya tiene resultado cargado para evitar inconsistencias silenciosas).
 - **Promoción de categoría para llaves (Sábado → Domingo):**
+  - Aplica a categorías **Escuelita** (en **Competencia** no se promueven parejas; su cuadro queda fijo).
   - Si el sábado una pareja sobresale por nivel, el organizador puede **promoverla a jugar las llaves del domingo en una categoría superior**.
-  - **Regla de integridad:** NO se borra ni se altera su participación ni sus resultados del sábado en la zona original; la promoción libera su cupo de clasificación en la llave origen (dejando una pareja menos en esa llave) e incorpora la pareja a la llave destino (ajustando los lugares de ambas llaves).
+  - **Regla de integridad:** NO se borra ni se altera su participación ni sus resultados del sábado en la zona original; la promoción libera su cupo de clasificación en la llave origen (dejando una pareja menos en esa llave —o subiendo el `3°` si existiera tope de cupos habilitado—) e incorpora la pareja a la llave destino (ajustando los lugares de ambas llaves).
 
 ---
 
@@ -146,7 +150,7 @@ Ajustes consolidados respecto al diagrama ER inicial:
 9. **`Pareja`:** `Id`, `EtapaCategoriaId`, `Jugador1Id`, `Jugador2Id`, `EscuelitaJugador1Id` (snapshot), `EscuelitaJugador2Id` (snapshot), `PrecioJugador1`, `PrecioJugador2`, `ZonaId` (nullable), `PosicionEnZona` (nullable), `EtapaCategoriaLlaveId` (nullable — para promoción del domingo a categoría superior).
 10. **`PagoEscuelita`:** `Id`, `EtapaId`, `EscuelitaId`, `Monto`, `MetodoPago`, `FechaPago`, `Observacion`, `RegistradoPorUsuarioId`.
 11. **`Zona`:** `Id`, `EtapaCategoriaId`, `Nombre` (ej. `"Zona A"`), `Cerrada` (`bool`), `DesempateManualAplicado` (`bool`).
-12. **`Partido`:** `Id`, `EtapaCategoriaId`, `ZonaId` (nullable), `InstanciaLlave` (nullable: `Octavos` | `Cuartos` | `Semifinal` | `Final`), `OrdenEnLlave` (nullable), `EtiquetaOrigen1` (nullable), `EtiquetaOrigen2` (nullable), `PartidoSiguienteId` (FK nullable self-reference), `SlotSiguiente` (nullable: `1` | `2`), `Pareja1Id` (nullable), `Pareja2Id` (nullable), `EtapaSedeJornadaId` (nullable), `NumeroCancha` (nullable), `FechaHoraProgramada` (nullable), `Estado` (`Programado` | `Finalizado` | `Walkover` | `Retiro`), `ParejaGanadoraId` (nullable), `Observacion`.
+12. **`Partido`:** `Id`, `EtapaCategoriaId`, `ZonaId` (nullable), `InstanciaLlave` (nullable: `Dieciseisavos` | `Octavos` | `Cuartos` | `Semifinal` | `Final`), `OrdenEnLlave` (nullable), `EtiquetaOrigen1` (nullable), `EtiquetaOrigen2` (nullable), `PartidoSiguienteId` (FK nullable self-reference), `SlotSiguiente` (nullable: `1` | `2`), `Pareja1Id` (nullable), `Pareja2Id` (nullable), `EtapaSedeJornadaId` (nullable), `NumeroCancha` (nullable), `FechaHoraProgramada` (nullable), `Estado` (`Programado` | `Finalizado` | `Walkover` | `Retiro`), `ParejaGanadoraId` (nullable), `Observacion`.
 13. **`SetPartido`:** `Id`, `PartidoId`, `NumeroSet` (`1` | `2` | `3`), `GamesPareja1`, `GamesPareja2`, `TiebreakPareja1` (nullable), `TiebreakPareja2` (nullable), `EsSuperTiebreak` (`bool`).
 
 ---
@@ -158,6 +162,11 @@ Ajustes consolidados respecto al diagrama ER inicial:
 - **Tiempo real:** `SignalR` agrupado por `EtapaCategoriaId` para notificar resultados y cambios de zonas/llaves en vivo sin broadcast global innecesario.
 - **Concurrencia y lectura masiva:** `IMemoryCache` en endpoints públicos de consulta (zonas, horarios, llaves) con **invalidación explícita** al cargar/corregir un resultado o modificar llaves, evitando saturar PostgreSQL cuando cientos de padres consultan simultáneamente.
 - **Infraestructura:** Docker multi-stage + `docker-compose` + CI en GitHub Actions (`backend-ci` contra `postgres:16-alpine`).
+
+### Convención de Nombres (Código y Archivos)
+- **Idioma consistente:** términos de negocio en **español** corto y directo, combinados con sufijos técnicos estándar de `.NET` en inglés (`Service`, `Repository`, `Controller`, `Dto`, `UseCase`, `Input`, `Result`, `Id`, `Utc`).
+- **Regla de brevedad:** máximo **2 a 3 palabras** por clase, método, propiedad o variable (evitar frases explicativas en identificadores; usar comentarios XML/breves cuando haga falta aclarar). Ejemplos: `MarcadorService`, `TablaZonaService`, `GrilladoService`, `LlavesService`, `PermitirSeguidos`, `DescansoTurnos`.
+- **Archivos:** un tipo principal por archivo con el mismo nombre exacto de la clase (o archivo de modelos por módulo, ej. `MarcadorModels.cs`).
 
 ---
 
@@ -233,7 +242,7 @@ Antes de abrir o aprobar cualquier Pull Request, verificar:
 ### Plan de Seguimiento por Hitos
 - [x] **Hito 0 — Cimientos:** Clean Architecture en raíz, seed de 11 categorías, Docker, CI y rama `develop`.
 - [x] **Hito 1 — Base de Datos Completa + Auth y Roles:** Entidades completas + migraciones EF Core + JWT + RBAC (`SuperAdmin`, `Profesor`, `Organizador` dinámico por etapa) + tests de seguridad.
-- [ ] **Hito 2 — Motor Deportivo (`Domain/Services`):** Validador de 3 sets (Escuelita/Competencia/W.O./Retiro), tabla + 6 criterios de desempate, grillado horario (40 min + break) y llaves híbridas con promoción de categoría.
+- [x] **Hito 2 — Motor Deportivo (`Domain/Services`):** Validador de 3 sets (Escuelita/Competencia/W.O./Retiro), tabla + 6 criterios de desempate, grillado horario (40 min + break) y llaves híbridas con promoción de categoría.
 - [ ] **Hito 3 — Gestión Pre-Torneo y Finanzas (Back + Front):** Etapas, sedes/jornadas, escuelitas, jugadores, parejas mixtas (sin duplicados) y pagos en bloque/mixtos (`PagoEscuelita`).
 - [ ] **Hito 4 — Operación del Sábado (Back + Front):** Generación/edición de zonas, grillado, acceso de Planillero por `(EtapaSedeId, Pin)` con Rate Limiting, carga en vivo y cierre de zona/jornada.
 - [ ] **Hito 5 — Llaves del Domingo y Vista Pública en Vivo (Back + Front):** Armado/edición de llaves, promoción a categoría superior, `SignalR` por categoría + `IMemoryCache` + vista pública Mobile-First.

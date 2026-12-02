@@ -5,6 +5,7 @@ namespace Domain.Enums;
 /// </summary>
 public enum InstanciaLlave
 {
+    Dieciseisavos = 0,
     Octavos = 1,
     Cuartos = 2,
     Semifinal = 3,
