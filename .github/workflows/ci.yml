@@ -1,0 +1,53 @@
+name: Backend CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend-ci:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: circuitomenores_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d circuitomenores_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Configurar .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restaurar dependencias
+        run: dotnet restore CircuitoMenores.sln
+
+      - name: Compilar solución
+        run: dotnet build CircuitoMenores.sln --configuration Release --no-restore
+
+      - name: Ejecutar pruebas unitarias y de integración
+        env:
+          TEST_POSTGRES_CONNECTION: Host=localhost;Port=5432;Database=circuitomenores_test;Username=postgres;Password=postgres
+        run: dotnet test CircuitoMenores.sln --configuration Release --no-build --verbosity normal
+
+      - name: Validar build de Docker
+        run: docker build -t circuitomenores-api:ci .

@@ -1,0 +1,6 @@
+@CircuitoMenores.Api_HostAddress = http://localhost:5255
+
+GET {{CircuitoMenores.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

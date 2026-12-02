@@ -1,0 +1,25 @@
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
+
+COPY CircuitoMenores.sln ./
+COPY src/CircuitoMenores.Domain/CircuitoMenores.Domain.csproj src/CircuitoMenores.Domain/
+COPY src/CircuitoMenores.Application/CircuitoMenores.Application.csproj src/CircuitoMenores.Application/
+COPY src/CircuitoMenores.Infrastructure/CircuitoMenores.Infrastructure.csproj src/CircuitoMenores.Infrastructure/
+COPY src/CircuitoMenores.Api/CircuitoMenores.Api.csproj src/CircuitoMenores.Api/
+
+RUN dotnet restore src/CircuitoMenores.Api/CircuitoMenores.Api.csproj
+
+COPY src/ src/
+
+RUN dotnet publish src/CircuitoMenores.Api/CircuitoMenores.Api.csproj -c Release -o /app/publish --no-restore
+
+FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
+WORKDIR /app
+
+ENV ASPNETCORE_URLS=http://+:8080
+EXPOSE 8080
+
+COPY --from=build /app/publish .
+USER app
+
+ENTRYPOINT ["dotnet", "CircuitoMenores.Api.dll"]
