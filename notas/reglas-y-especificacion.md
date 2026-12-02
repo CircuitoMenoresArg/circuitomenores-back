@@ -219,3 +219,23 @@ Antes de abrir o aprobar cualquier Pull Request, verificar:
 - [ ] **Base de datos:** ¿Toda modificación al modelo incluye su migración de EF Core limpia, índices únicos y transacciones donde haya recálculos?
 - [ ] **Caché y SignalR:** ¿Las escrituras deportivas invalidan el `IMemoryCache` correspondiente y emiten al grupo de SignalR correcto?
 - [ ] **Calidad y CI:** ¿Se agregaron tests unitarios/integración para la nueva funcionalidad y pasan `dotnet build`, `dotnet test` y el workflow `backend-ci`?
+
+
+---
+
+## 10. Flujo de Ramas (Git Flow) y Plan de Seguimiento
+
+### Flujo de trabajo con `develop` y `main`
+- **`main`:** rama estable/productiva. **Solo recibe PRs desde `develop`** al finalizar y validar un Hito completo.
+- **`develop`:** rama de integración y pre-producción. Recibe todos los PRs de funcionalidades (`feat/*`, `fix/*`, `chore/*`) con tests y CI en verde.
+- **Ramas de trabajo:** nacen siempre desde `develop` y vuelven a `develop` por Pull Request (`feat/modelo-datos-y-auth`, `feat/motor-deportivo`, etc.).
+
+### Plan de Seguimiento por Hitos
+- [x] **Hito 0 — Cimientos:** Clean Architecture en raíz, seed de 11 categorías, Docker, CI y rama `develop`.
+- [ ] **Hito 1 — Base de Datos Completa + Auth y Roles:** Entidades completas + migraciones EF Core + JWT + RBAC (`SuperAdmin`, `Profesor`, `Organizador` dinámico por etapa) + tests de seguridad.
+- [ ] **Hito 2 — Motor Deportivo (`Domain/Services`):** Validador de 3 sets (Escuelita/Competencia/W.O./Retiro), tabla + 6 criterios de desempate, grillado horario (40 min + break) y llaves híbridas con promoción de categoría.
+- [ ] **Hito 3 — Gestión Pre-Torneo y Finanzas (Back + Front):** Etapas, sedes/jornadas, escuelitas, jugadores, parejas mixtas (sin duplicados) y pagos en bloque/mixtos (`PagoEscuelita`).
+- [ ] **Hito 4 — Operación del Sábado (Back + Front):** Generación/edición de zonas, grillado, acceso de Planillero por `(EtapaSedeId, Pin)` con Rate Limiting, carga en vivo y cierre de zona/jornada.
+- [ ] **Hito 5 — Llaves del Domingo y Vista Pública en Vivo (Back + Front):** Armado/edición de llaves, promoción a categoría superior, `SignalR` por categoría + `IMemoryCache` + vista pública Mobile-First.
+- [ ] **Hito 6 — Deploy y Simulacro Real:** PostgreSQL en Neon/Supabase, API en Railway/Render, Front en Vercel/Cloudflare Pages y simulacro con torneo real.
+- [ ] **Hito 7 — V2 / Extras (Post-lanzamiento):** Fotos de planillas, flyers, historial de campeones, sponsors, PDF y modo offline de planillero.
