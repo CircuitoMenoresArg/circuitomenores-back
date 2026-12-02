@@ -11,6 +11,7 @@ namespace CircuitoMenores.Tests.Infrastructure;
 
 public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
+    private static readonly SemaphoreSlim PostgresInitLock = new(1, 1);
     private SqliteConnection? _sqliteConnection;
     private readonly string? _postgresConnectionString = Environment.GetEnvironmentVariable("TEST_POSTGRES_CONNECTION");
 
@@ -58,19 +59,28 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
 
     public async Task InitializeAsync()
     {
-        using var scope = Services.CreateScope();
-        var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-
         if (!string.IsNullOrWhiteSpace(_postgresConnectionString))
         {
-            await dbContext.Database.MigrateAsync();
-        }
-        else
-        {
-            await dbContext.Database.EnsureCreatedAsync();
+            await PostgresInitLock.WaitAsync();
+            try
+            {
+                using var scope = Services.CreateScope();
+                var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+                await dbContext.Database.MigrateAsync();
+                await DatabaseSeeder.SeedAsync(dbContext);
+            }
+            finally
+            {
+                PostgresInitLock.Release();
+            }
+
+            return;
         }
 
-        await DatabaseSeeder.SeedAsync(dbContext);
+        using var sqliteScope = Services.CreateScope();
+        var sqliteDb = sqliteScope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await sqliteDb.Database.EnsureCreatedAsync();
+        await DatabaseSeeder.SeedAsync(sqliteDb);
     }
 
     public new async Task DisposeAsync()

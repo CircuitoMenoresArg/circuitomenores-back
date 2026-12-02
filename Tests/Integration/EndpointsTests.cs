@@ -5,7 +5,8 @@ using CircuitoMenores.Tests.Infrastructure;
 
 namespace CircuitoMenores.Tests.Integration;
 
-public sealed class EndpointsTests(CustomWebApplicationFactory factory) : IClassFixture<CustomWebApplicationFactory>
+[Collection(ApiTestCollection.Name)]
+public sealed class EndpointsTests(CustomWebApplicationFactory factory)
 {
     private readonly HttpClient _client = factory.CreateClient();
 

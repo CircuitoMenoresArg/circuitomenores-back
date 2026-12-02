@@ -3,8 +3,8 @@ using CircuitoMenores.Tests.Infrastructure;
 
 namespace CircuitoMenores.Tests.Security;
 
+[Collection(ApiTestCollection.Name)]
 public sealed class PublicEndpointsSecurityTests(CustomWebApplicationFactory factory)
-    : IClassFixture<CustomWebApplicationFactory>
 {
     private readonly HttpClient _client = factory.CreateClient();
 
