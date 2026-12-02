@@ -1,3 +1,4 @@
+using Application.Services;
 using Application.UseCases.Auth;
 using Application.UseCases.Categorias;
 using Domain.Services;
@@ -17,6 +18,15 @@ public static class DependencyInjection
         services.AddScoped<GetCategoriasUseCase>();
         services.AddScoped<LoginUseCase>();
         services.AddScoped<GetCurrentUserUseCase>();
+
+        services.AddScoped<UsuarioService>();
+        services.AddScoped<EtapaService>();
+        services.AddScoped<SedeService>();
+        services.AddScoped<EscuelitaService>();
+        services.AddScoped<JugadorService>();
+        services.AddScoped<ParejaService>();
+        services.AddScoped<FinanzasService>();
+
         return services;
     }
 }

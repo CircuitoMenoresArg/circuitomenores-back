@@ -30,6 +30,12 @@ public class EtapaSede : BaseEntity
     public Etapa Etapa { get; private set; } = null!;
     public IReadOnlyCollection<EtapaSedeJornada> Jornadas => _jornadas;
 
+    public void Actualizar(string nombreComplejo, string direccion)
+    {
+        NombreComplejo = DomainGuard.RequiredText(nombreComplejo, 120, "nombre del complejo");
+        Direccion = DomainGuard.RequiredText(direccion, 200, "dirección");
+    }
+
     public void ActualizarPinHash(string nuevoPinHash)
     {
         PinPlanilleroHash = DomainGuard.RequiredText(nuevoPinHash, 512, "hash de PIN del planillero");

@@ -30,10 +30,17 @@ public static class DependencyInjection
         services.Configure<SuperAdminSeedOptions>(configuration.GetSection(SuperAdminSeedOptions.SectionName));
 
         services.AddSingleton<IPasswordHasherService, PasswordHasherService>();
+        services.AddSingleton<IPinGeneratorService, PinGeneratorService>();
         services.AddSingleton<IJwtTokenService, JwtTokenService>();
 
         services.AddScoped<ICategoriaRepository, CategoriaRepository>();
         services.AddScoped<IUsuarioRepository, UsuarioRepository>();
+        services.AddScoped<IEtapaRepository, EtapaRepository>();
+        services.AddScoped<ISedeRepository, SedeRepository>();
+        services.AddScoped<IEscuelitaRepository, EscuelitaRepository>();
+        services.AddScoped<IJugadorRepository, JugadorRepository>();
+        services.AddScoped<IParejaRepository, ParejaRepository>();
+        services.AddScoped<IPagoRepository, PagoRepository>();
         services.AddScoped<IEtapaOwnershipChecker, EtapaOwnershipChecker>();
 
         return services;

@@ -59,6 +59,31 @@ public class EtapaSedeJornada : BaseEntity
     public EtapaSede EtapaSede { get; private set; } = null!;
     public IReadOnlyCollection<Partido> Partidos => _partidos;
 
+    public void Actualizar(
+        DateOnly fecha,
+        TipoJornada tipoJornada,
+        int cantidadCanchas,
+        TimeOnly horaInicio,
+        TimeOnly? horaInicioBreak = null,
+        TimeOnly? horaFinBreak = null,
+        int duracionTurnoMinutos = 40)
+    {
+        if (!Enum.IsDefined(tipoJornada))
+        {
+            throw new DomainException("El tipo de jornada no es válido.");
+        }
+
+        ValidarBreak(horaInicio, horaInicioBreak, horaFinBreak);
+
+        Fecha = fecha;
+        TipoJornada = tipoJornada;
+        CantidadCanchas = DomainGuard.Positive(cantidadCanchas, "cantidad de canchas");
+        HoraInicio = horaInicio;
+        HoraInicioBreak = horaInicioBreak;
+        HoraFinBreak = horaFinBreak;
+        DuracionTurnoMinutos = DomainGuard.Positive(duracionTurnoMinutos, "duración del turno");
+    }
+
     public void Cerrar() => Cerrada = true;
 
     public void Reabrir() => Cerrada = false;
