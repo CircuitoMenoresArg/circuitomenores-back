@@ -29,4 +29,11 @@ public class Escuelita : BaseEntity
     public Usuario Profesor { get; private set; } = null!;
     public IReadOnlyCollection<Jugador> Jugadores => _jugadores;
     public IReadOnlyCollection<PagoEscuelita> Pagos => _pagos;
+
+    public void Actualizar(string nombre, string localidad, Guid profesorId)
+    {
+        Nombre = DomainGuard.RequiredText(nombre, 120, "nombre de la escuelita");
+        Localidad = DomainGuard.RequiredText(localidad, 100, "localidad");
+        ProfesorId = DomainGuard.NotEmpty(profesorId, "El profesor responsable es obligatorio.");
+    }
 }

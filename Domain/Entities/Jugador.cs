@@ -36,6 +36,20 @@ public class Jugador : BaseEntity
 
     public Escuelita Escuelita { get; private set; } = null!;
 
+    public void Actualizar(
+        string nombre,
+        string apellido,
+        string? dni,
+        DateOnly? fechaNacimiento,
+        Guid escuelitaId)
+    {
+        Nombre = DomainGuard.RequiredText(nombre, 80, "nombre del jugador");
+        Apellido = DomainGuard.RequiredText(apellido, 80, "apellido del jugador");
+        Dni = NormalizarDni(dni);
+        FechaNacimiento = fechaNacimiento;
+        EscuelitaId = DomainGuard.NotEmpty(escuelitaId, "La escuelita del jugador es obligatoria.");
+    }
+
     public void CambiarEscuelita(Guid nuevaEscuelitaId)
     {
         EscuelitaId = DomainGuard.NotEmpty(nuevaEscuelitaId, "La escuelita del jugador es obligatoria.");

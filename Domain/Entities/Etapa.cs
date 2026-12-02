@@ -74,6 +74,26 @@ public class Etapa : BaseEntity
             throw new DomainException("El estado de etapa no es válido.");
         }
 
+        if (nuevoEstado == Estado)
+        {
+            return;
+        }
+
+        var valida = (Estado, nuevoEstado) switch
+        {
+            (EstadoEtapa.Borrador, EstadoEtapa.InscripcionAbierta) => true,
+            (EstadoEtapa.InscripcionAbierta, EstadoEtapa.InscripcionCerrada) => true,
+            (EstadoEtapa.InscripcionCerrada, EstadoEtapa.InscripcionAbierta) => true,
+            (EstadoEtapa.InscripcionCerrada, EstadoEtapa.EnCurso) => true,
+            (EstadoEtapa.EnCurso, EstadoEtapa.Finalizada) => true,
+            _ => false
+        };
+
+        if (!valida)
+        {
+            throw new DomainException($"No se puede pasar de estado {Estado} a {nuevoEstado}.");
+        }
+
         Estado = nuevoEstado;
     }
 
