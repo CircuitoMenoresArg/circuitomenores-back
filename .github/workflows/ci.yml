@@ -47,6 +47,13 @@ jobs:
       - name: Ejecutar pruebas unitarias y de integración
         env:
           TEST_POSTGRES_CONNECTION: Host=localhost;Port=5432;Database=circuitomenores_test;Username=postgres;Password=postgres
+          Jwt__SecretKey: ci-only-test-jwt-secret-key-with-at-least-32-bytes
+          Jwt__Issuer: CircuitoMenores.Tests
+          Jwt__Audience: CircuitoMenores.Tests.Clients
+          Jwt__ExpirationMinutes: "60"
+          Seed__SuperAdmin__Nombre: SuperAdmin CI
+          Seed__SuperAdmin__Email: superadmin@test.local
+          Seed__SuperAdmin__Password: TestSuperAdmin!Password123
         run: dotnet test CircuitoMenores.sln --configuration Release --no-build --verbosity normal
 
       - name: Validar build de Docker

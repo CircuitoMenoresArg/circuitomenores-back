@@ -1,9 +1,13 @@
 using API.Extensions;
 using API.Middleware;
 using Application;
+using Application.Interfaces.Security;
 using Infrastructure;
 using Infrastructure.Data;
+using Infrastructure.Data.Seeders;
+using Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,7 +23,11 @@ if (app.Configuration.GetValue<bool>("Database:AutoMigrate"))
 {
     using var scope = app.Services.CreateScope();
     var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var passwordHasher = scope.ServiceProvider.GetRequiredService<IPasswordHasherService>();
+    var superAdminOptions = scope.ServiceProvider.GetRequiredService<IOptions<SuperAdminSeedOptions>>().Value;
+
     await dbContext.Database.MigrateAsync();
+    await DatabaseSeeder.SeedAsync(dbContext, passwordHasher, superAdminOptions);
 }
 
 if (app.Environment.IsDevelopment())
@@ -29,6 +37,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors();
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapGet("/health", () => Results.Ok(new

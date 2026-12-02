@@ -232,7 +232,7 @@ Antes de abrir o aprobar cualquier Pull Request, verificar:
 
 ### Plan de Seguimiento por Hitos
 - [x] **Hito 0 — Cimientos:** Clean Architecture en raíz, seed de 11 categorías, Docker, CI y rama `develop`.
-- [ ] **Hito 1 — Base de Datos Completa + Auth y Roles:** Entidades completas + migraciones EF Core + JWT + RBAC (`SuperAdmin`, `Profesor`, `Organizador` dinámico por etapa) + tests de seguridad.
+- [x] **Hito 1 — Base de Datos Completa + Auth y Roles:** Entidades completas + migraciones EF Core + JWT + RBAC (`SuperAdmin`, `Profesor`, `Organizador` dinámico por etapa) + tests de seguridad.
 - [ ] **Hito 2 — Motor Deportivo (`Domain/Services`):** Validador de 3 sets (Escuelita/Competencia/W.O./Retiro), tabla + 6 criterios de desempate, grillado horario (40 min + break) y llaves híbridas con promoción de categoría.
 - [ ] **Hito 3 — Gestión Pre-Torneo y Finanzas (Back + Front):** Etapas, sedes/jornadas, escuelitas, jugadores, parejas mixtas (sin duplicados) y pagos en bloque/mixtos (`PagoEscuelita`).
 - [ ] **Hito 4 — Operación del Sábado (Back + Front):** Generación/edición de zonas, grillado, acceso de Planillero por `(EtapaSedeId, Pin)` con Rate Limiting, carga en vivo y cierre de zona/jornada.
