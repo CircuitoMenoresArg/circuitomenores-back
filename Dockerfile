@@ -2,16 +2,19 @@ FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 WORKDIR /src
 
 COPY CircuitoMenores.sln ./
-COPY src/CircuitoMenores.Domain/CircuitoMenores.Domain.csproj src/CircuitoMenores.Domain/
-COPY src/CircuitoMenores.Application/CircuitoMenores.Application.csproj src/CircuitoMenores.Application/
-COPY src/CircuitoMenores.Infrastructure/CircuitoMenores.Infrastructure.csproj src/CircuitoMenores.Infrastructure/
-COPY src/CircuitoMenores.Api/CircuitoMenores.Api.csproj src/CircuitoMenores.Api/
+COPY Domain/Domain.csproj Domain/
+COPY Application/Application.csproj Application/
+COPY Infrastructure/Infrastructure.csproj Infrastructure/
+COPY API/API.csproj API/
 
-RUN dotnet restore src/CircuitoMenores.Api/CircuitoMenores.Api.csproj
+RUN dotnet restore API/API.csproj
 
-COPY src/ src/
+COPY Domain/ Domain/
+COPY Application/ Application/
+COPY Infrastructure/ Infrastructure/
+COPY API/ API/
 
-RUN dotnet publish src/CircuitoMenores.Api/CircuitoMenores.Api.csproj -c Release -o /app/publish --no-restore
+RUN dotnet publish API/API.csproj -c Release -o /app/publish --no-restore
 
 FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
 WORKDIR /app
@@ -22,4 +25,4 @@ EXPOSE 8080
 COPY --from=build /app/publish .
 USER app
 
-ENTRYPOINT ["dotnet", "CircuitoMenores.Api.dll"]
+ENTRYPOINT ["dotnet", "API.dll"]
