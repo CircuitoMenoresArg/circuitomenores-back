@@ -1,3 +1,9 @@
+using API.Security;
+using Domain.Enums;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.OpenApi.Models;
+
 namespace API.Extensions;
 
 public static class ServiceCollectionExtensions
@@ -8,9 +14,53 @@ public static class ServiceCollectionExtensions
     {
         services.AddControllers();
         services.AddEndpointsApiExplorer();
-        services.AddSwaggerGen();
+        services.AddHttpContextAccessor();
         services.AddMemoryCache();
         services.AddSignalR();
+
+        services.AddSwaggerGen(options =>
+        {
+            var scheme = new OpenApiSecurityScheme
+            {
+                Name = "Authorization",
+                Description = "Ingresá el token JWT con el esquema Bearer.",
+                In = ParameterLocation.Header,
+                Type = SecuritySchemeType.Http,
+                Scheme = "bearer",
+                BearerFormat = "JWT",
+                Reference = new OpenApiReference
+                {
+                    Type = ReferenceType.SecurityScheme,
+                    Id = JwtBearerDefaults.AuthenticationScheme
+                }
+            };
+
+            options.AddSecurityDefinition(JwtBearerDefaults.AuthenticationScheme, scheme);
+            options.AddSecurityRequirement(new OpenApiSecurityRequirement
+            {
+                [scheme] = []
+            });
+        });
+
+        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+            .AddJwtBearer();
+        services.ConfigureOptions<ConfigureJwtBearerOptions>();
+
+        services.AddScoped<IAuthorizationHandler, OrganizadorDeEtapaHandler>();
+        services.AddAuthorization(options =>
+        {
+            options.AddPolicy(AuthorizationPolicies.SuperAdminOnly, policy =>
+                policy.RequireAuthenticatedUser()
+                    .RequireRole(RolUsuario.SuperAdmin.ToString()));
+
+            options.AddPolicy(AuthorizationPolicies.ProfesorOrSuperAdmin, policy =>
+                policy.RequireAuthenticatedUser()
+                    .RequireRole(RolUsuario.Profesor.ToString(), RolUsuario.SuperAdmin.ToString()));
+
+            options.AddPolicy(AuthorizationPolicies.OrganizadorDeEtapa, policy =>
+                policy.RequireAuthenticatedUser()
+                    .AddRequirements(new OrganizadorDeEtapaRequirement()));
+        });
 
         var corsOriginsFromArray = configuration
             .GetSection("Cors:AllowedOrigins")

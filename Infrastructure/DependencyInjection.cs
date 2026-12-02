@@ -1,6 +1,8 @@
 using Application.Interfaces.Persistence;
+using Application.Interfaces.Security;
 using Infrastructure.Data;
 using Infrastructure.Repositories;
+using Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,7 +21,20 @@ public static class DependencyInjection
         services.AddDbContext<AppDbContext>(options =>
             options.UseNpgsql(connectionString));
 
+        services.AddOptions<JwtOptions>()
+            .Bind(configuration.GetSection(JwtOptions.SectionName))
+            .Validate(
+                options => options.IsValid(),
+                "La configuración 'Jwt' es inválida: 'Jwt:SecretKey' (>= 32 chars), 'Jwt:Issuer', 'Jwt:Audience' y 'Jwt:ExpirationMinutes' (> 0) son obligatorios.")
+            .ValidateOnStart();
+        services.Configure<SuperAdminSeedOptions>(configuration.GetSection(SuperAdminSeedOptions.SectionName));
+
+        services.AddSingleton<IPasswordHasherService, PasswordHasherService>();
+        services.AddSingleton<IJwtTokenService, JwtTokenService>();
+
         services.AddScoped<ICategoriaRepository, CategoriaRepository>();
+        services.AddScoped<IUsuarioRepository, UsuarioRepository>();
+        services.AddScoped<IEtapaOwnershipChecker, EtapaOwnershipChecker>();
 
         return services;
     }

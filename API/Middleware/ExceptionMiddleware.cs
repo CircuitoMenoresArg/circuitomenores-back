@@ -31,6 +31,8 @@ public sealed class ExceptionMiddleware(
         var (statusCode, title, detail) = exception switch
         {
             DomainException domainEx => (HttpStatusCode.BadRequest, "Regla de negocio inválida", domainEx.Message),
+            UnauthorizedException unauthorizedEx => (HttpStatusCode.Unauthorized, "No autorizado", unauthorizedEx.Message),
+            ForbiddenException forbiddenEx => (HttpStatusCode.Forbidden, "Acceso denegado", forbiddenEx.Message),
             NotFoundException notFoundEx => (HttpStatusCode.NotFound, "Recurso no encontrado", notFoundEx.Message),
             ConflictException conflictEx => (HttpStatusCode.Conflict, "Conflicto de estado o unicidad", conflictEx.Message),
             _ => (HttpStatusCode.InternalServerError, "Error interno del servidor", "Ocurrió un error inesperado procesando la solicitud.")
