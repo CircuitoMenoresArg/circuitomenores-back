@@ -110,7 +110,15 @@ public class Partido : BaseEntity
     {
         EtapaSedeJornadaId = DomainGuard.NotEmpty(jornadaId, "La jornada es obligatoria.");
         NumeroCancha = DomainGuard.Positive(numeroCancha, "número de cancha");
-        FechaHoraProgramada = fechaHoraProgramada;
+        FechaHoraProgramada = fechaHoraProgramada.ToUniversalTime();
+        TouchConcurrencyToken();
+    }
+
+    public void LimpiarHorario()
+    {
+        EtapaSedeJornadaId = null;
+        NumeroCancha = null;
+        FechaHoraProgramada = null;
         TouchConcurrencyToken();
     }
 

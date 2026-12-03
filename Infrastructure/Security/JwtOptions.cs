@@ -11,6 +11,7 @@ public sealed class JwtOptions
     public string Issuer { get; set; } = string.Empty;
     public string Audience { get; set; } = string.Empty;
     public int ExpirationMinutes { get; set; } = 480;
+    public int PlanilleroExpirationMinutes { get; set; } = 720;
 
     public bool IsValid()
     {
@@ -48,6 +49,12 @@ public sealed class JwtOptions
         if (ExpirationMinutes <= 0)
         {
             errorMessage = "La configuración 'Jwt:ExpirationMinutes' debe ser mayor a cero.";
+            return false;
+        }
+
+        if (PlanilleroExpirationMinutes <= 0)
+        {
+            errorMessage = "La configuración 'Jwt:PlanilleroExpirationMinutes' debe ser mayor a cero.";
             return false;
         }
 

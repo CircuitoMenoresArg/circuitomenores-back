@@ -214,6 +214,8 @@ Ajustes consolidados respecto al diagrama ER inicial:
 - Sección de flyers de próximas etapas, banners de sponsors e historial navegable de campeones/ediciones pasadas.
 - Exportación a PDF / impresión de planillas físicas.
 - Modo offline / cola local de resultados para planilleros sin señal.
+- Botón **"Cómo llegar" con Google Maps** por sede (`EtapaSede.GoogleMapsUrl` opcional con fallback gratuito por dirección; *quick win* `$0` evaluable antes del primer torneo si sobra tiempo).
+- **Logo / imagen por `Escuelita`** usando el mismo storage externo de V2 (con compresión en front y avatar fallback por iniciales).
 
 ---
 
@@ -243,7 +245,7 @@ Antes de abrir o aprobar cualquier Pull Request, verificar:
 - [x] **Hito 0 — Cimientos:** Clean Architecture en raíz, seed de 11 categorías, Docker, CI y rama `develop`.
 - [x] **Hito 1 — Base de Datos Completa + Auth y Roles:** Entidades completas + migraciones EF Core + JWT + RBAC (`SuperAdmin`, `Profesor`, `Organizador` dinámico por etapa) + tests de seguridad.
 - [x] **Hito 2 — Motor Deportivo (`Domain/Services`):** Validador de 3 sets (Escuelita/Competencia/W.O./Retiro), tabla + 6 criterios de desempate, grillado horario (40 min + break) y llaves híbridas con promoción de categoría.
-- [ ] **Hito 3 — Gestión Pre-Torneo y Finanzas (Back + Front):** Etapas, sedes/jornadas, escuelitas, jugadores, parejas mixtas (sin duplicados) y pagos en bloque/mixtos (`PagoEscuelita`).
+- [x] **Hito 3 — Gestión Pre-Torneo y Finanzas (Back + Front):** Etapas, sedes/jornadas, escuelitas, jugadores, parejas mixtas (sin duplicados) y pagos en bloque/mixtos (`PagoEscuelita`).
 - [ ] **Hito 4 — Operación del Sábado (Back + Front):** Generación/edición de zonas, grillado, acceso de Planillero por `(EtapaSedeId, Pin)` con Rate Limiting, carga en vivo y cierre de zona/jornada.
 - [ ] **Hito 5 — Llaves del Domingo y Vista Pública en Vivo (Back + Front):** Armado/edición de llaves, promoción a categoría superior, `SignalR` por categoría + `IMemoryCache` + vista pública Mobile-First.
 - [ ] **Hito 6 — Deploy y Simulacro Real:** PostgreSQL en Neon/Supabase, API en Railway/Render, Front en Vercel/Cloudflare Pages y simulacro con torneo real.

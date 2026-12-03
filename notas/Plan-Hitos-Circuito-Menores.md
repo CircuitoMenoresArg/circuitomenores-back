@@ -17,9 +17,9 @@ Documento guía paso a paso para llevar la plataforma **Circuito de Menores de P
 | :--- | :--- | :--- | :--- | :--- |
 | **Hito 0** | Cimientos, Arquitectura Limpia, Docker y CI | Back + Front | `main` / `develop` | ✅ Completado |
 | **Hito 1** | Base de Datos Completa + Auth JWT y Roles | Back | `feat/modelo-datos-y-auth` | ✅ Mergeado en `develop` *(pendiente PR `develop → main` si querés sellarlo en estable)* |
-| **Hito 2** | Motor Deportivo (`Domain/Services`) | Back | `feat/motor-deportivo` | ✅ Listo en `feat/motor-deportivo` *(pendiente merge a `develop`)* |
-| **Hito 3** | Gestión Pre-Torneo y Finanzas | Back + Front | `feat/etapas-inscripciones-finanzas` / `feat/paneles-gestion` | ⏳ Próximo paso |
-| **Hito 4** | Operación del Sábado (Zonas, Horarios y Planillero) | Back + Front | `feat/zonas-y-planillero` | ⬜ Pendiente |
+| **Hito 2** | Motor Deportivo (`Domain/Services`) | Back | `feat/motor-deportivo` | ✅ Mergeado en `develop` *(PR #4)* |
+| **Hito 3** | Gestión Pre-Torneo y Finanzas | Back + Front | `feat/etapas-inscripciones-finanzas` / `feat/paneles-gestion` | ✅ Completado *(Back + Front)* |
+| **Hito 4** | Operación del Sábado (Zonas, Horarios y Planillero) | Back + Front | `feat/zonas-y-planillero` | ⏳ En curso *(Backend listo en `feat/zonas-y-planillero` — pendiente Front)* |
 | **Hito 5** | Llaves del Domingo y Vista Pública en Vivo | Back + Front | `feat/llaves-y-vista-publica` | ⬜ Pendiente |
 | **Hito 6** | Deploy a Producción y Simulacro Real | Infra / Back / Front | `chore/config-produccion` | ⬜ Pendiente |
 | **Hito 7** | Extras V2 (Post-primer torneo real) | Back + Front | Varias `feat/*` | ⬜ Backlog V2 |
@@ -70,7 +70,7 @@ Para **cada tarea** respetamos siempre este circuito:
 
 ---
 
-### Hito 2 — Motor Deportivo en `Domain/Services` *(✅ Implementado en `feat/motor-deportivo` — Solo Backend)*
+### Hito 2 — Motor Deportivo en `Domain/Services` *(✅ Mergeado en `develop` — Solo Backend)*
 - **Rama sugerida:** `feat/motor-deportivo` (desde `develop` en `circuitomenores-back`)
 - **Objetivo:** Implementar y blindar con pruebas unitarias toda la lógica matemática y deportiva que hoy se hace a mano en Excel, **sin depender de base de datos ni de HTTP**. Si el motor está 100% probado acá, los endpoints y pantallas de los hitos siguientes se vuelven simples y seguros.
 - **Tareas a realizar:**
@@ -107,33 +107,33 @@ Para **cada tarea** respetamos siempre este circuito:
 
 ---
 
-### Hito 3 — Gestión Pre-Torneo y Finanzas *(Back + Front)*
+### Hito 3 — Gestión Pre-Torneo y Finanzas *(✅ Completado)*
 - **Ramas sugeridas:**
   - Backend: `feat/etapas-inscripciones-finanzas` (desde `develop`)
   - Frontend: `feat/paneles-gestion` (desde `develop`)
 - **Objetivo:** Que el `SuperAdmin`, el `Organizador` y los `Profesores` puedan preparar todo un torneo de lunes a viernes y llevar la caja exacta por escuelita sin tocar una sola planilla de Excel.
 - **Paso previo obligatorio (Frontend):**
-  - [ ] Definir en `circuitomenores-front/notas/reglas-y-diseno.md`: paleta de colores, tipografía, espaciados, layout Mobile-First, navegación por roles y manejo de errores/formularios.
+  - [x] Definir en `circuitomenores-front/notas/reglas-y-diseno.md`: paleta de colores, tipografía, espaciados, layout Mobile-First, navegación por roles y manejo de errores/formularios.
 - **Tareas Backend (`API/`, `Application/`, `Infrastructure/`, `Tests/`):**
-  - [ ] **Etapas (`SuperAdmin` y `Organizador`):** crear etapa, asignar `OrganizadorId`, configurar `PrecioEscuelita` y `PrecioCompetencia`, transiciones de estado (`Borrador → InscripcionAbierta → InscripcionCerrada → EnCurso → Finalizada`) y toggle `Publicada` exclusivo de `SuperAdmin`.
-  - [ ] **Sedes y Jornadas (`Organizador` dueño de la etapa):** alta/edición de `EtapaSede` (generación/rotación de `PinPlanillero` devolviendo el PIN en texto plano una única vez al crear/rotar y guardando solo `PinPlanilleroHash`) + `EtapaSedeJornada` (Sábado Zonas / Domingo Llaves, fecha, canchas, hora inicio, break).
-  - [ ] **Escuelitas y Padrón de Jugadores:** CRUD de `Escuelita` y `Jugador` (validando que `Dni`/`FechaNacimiento` nunca salgan en endpoints públicos).
-  - [ ] **Inscripción de Parejas (`Profesor` / `Organizador`):**
+  - [x] **Etapas (`SuperAdmin` y `Organizador`):** crear etapa, asignar `OrganizadorId`, configurar `PrecioEscuelita` y `PrecioCompetencia`, transiciones de estado (`Borrador → InscripcionAbierta → InscripcionCerrada → EnCurso → Finalizada`) y toggle `Publicada` exclusivo de `SuperAdmin`.
+  - [x] **Sedes y Jornadas (`Organizador` dueño de la etapa):** alta/edición de `EtapaSede` (generación/rotación de `PinPlanillero` devolviendo el PIN en texto plano una única vez al crear/rotar y guardando solo `PinPlanilleroHash`) + `EtapaSedeJornada` (Sábado Zonas / Domingo Llaves, fecha, canchas, hora inicio, break).
+  - [x] **Escuelitas y Padrón de Jugadores:** CRUD de `Escuelita` y `Jugador` (validando que `Dni`/`FechaNacimiento` nunca salgan en endpoints públicos).
+  - [x] **Inscripción de Parejas (`Profesor` / `Organizador`):**
     - Permitir inscribir pareja propia o **mixta** (asociando alumno de otra escuelita) con seguimiento visible para ambos profesores.
     - Bloquear `Jugador1Id == Jugador2Id` y garantizar unicidad `Etapa + Jugador` vía `InscripcionJugadorEtapa` (evita duplicados si ambos profes cargan la misma pareja o si quieren anotar un chico en 2 categorías).
     - Guardar snapshot histórico en `Pareja` (`EscuelitaJugador1Id`, `EscuelitaJugador2Id`, `PrecioJugador1`, `PrecioJugador2`).
-  - [ ] **Liquidación y Pagos (`PagoEscuelita`):**
+  - [x] **Liquidación y Pagos (`PagoEscuelita`):**
     - Endpoint de estado de cuenta por escuelita: total calculado automáticamente por alumnos propios inscriptos (sin importar si jugaron en parejas mixtas), total pagado y saldo pendiente.
     - Registro de pagos totales, parciales y **mixtos** (`Efectivo` y/o `Transferencia`) por parte del `Organizador` de esa etapa, más resumen total recaudado de la etapa.
 - **Tareas Frontend (`circuitomenores-front`):**
-  - [ ] Cliente HTTP con manejo de JWT, interceptor de sesión expirada y rutas protegidas por rol.
-  - [ ] Pantalla de **Login** (`Usuario` / `Password`).
-  - [ ] **Panel `SuperAdmin`:** alta de etapas, asignación de organizador y control de publicación (`Publicada`).
-  - [ ] **Panel `Profesor`:** gestión de alumnos de su escuelita, inscripción de parejas (propias y mixtas), vista de estado de cuenta (lo que debe abonar) y seguimiento de sus parejas.
-  - [ ] **Panel `Organizador`:** configuración de precios, sedes, jornadas Sábado/Domingo, rotación de PIN de planillero y **Módulo de Caja** por escuelita con carga de pagos mixtos.
+  - [x] Cliente HTTP con manejo de JWT, interceptor de sesión expirada y rutas protegidas por rol.
+  - [x] Pantalla de **Login** (`Usuario` / `Password`).
+  - [x] **Panel `SuperAdmin`:** alta de etapas, asignación de organizador y control de publicación (`Publicada`).
+  - [x] **Panel `Profesor`:** gestión de alumnos de su escuelita, inscripción de parejas (propias y mixtas), vista de estado de cuenta (lo que debe abonar) y seguimiento de sus parejas.
+  - [x] **Panel `Organizador`:** configuración de precios, sedes, jornadas Sábado/Domingo, rotación de PIN de planillero y **Módulo de Caja** por escuelita con carga de pagos mixtos.
 - **Tests obligatorios:**
-  - [ ] Integración en Back: ownership por `Etapa.OrganizadorId` (un organizador de Etapa A recibe `403` en Etapa B), unicidad de jugador por etapa (`409 Conflict`), snapshot financiero inmune a cambios futuros de `Jugador.EscuelitaId`, cálculo exacto de pagos mixtos.
-  - [ ] Frontend: tests con Vitest/Testing Library de login, formularios de inscripción y resumen financiero.
+  - [x] Integración en Back: ownership por `Etapa.OrganizadorId` (un organizador de Etapa A recibe `403` en Etapa B), unicidad de jugador por etapa (`409 Conflict`), snapshot financiero inmune a cambios futuros de `Jugador.EscuelitaId`, cálculo exacto de pagos mixtos.
+  - [x] Frontend: tests con Vitest/Testing Library de login, formularios de inscripción y resumen financiero.
 - **Criterio de terminado:** Podés crear una etapa desde la web, inscribir parejas mixtas con 2 profesores distintos, verificar que bloquea duplicados y registrar un pago mixto (`$200.000` transferencia + `$100.000` efectivo) como organizador; ambos PRs mergeados a `develop` y cierre de Hito a `main`.
 
 ---
@@ -142,19 +142,19 @@ Para **cada tarea** respetamos siempre este circuito:
 - **Ramas sugeridas:** `feat/zonas-y-planillero` (desde `develop` en Back y Front)
 - **Objetivo:** Correr el sábado completo de zonas en vivo desde los celulares de los planilleros en cada complejo, eliminando las planillas impresas/fotos por WhatsApp y el cálculo manual de clasificados.
 - **Tareas Backend:**
-  - [ ] **Armado y edición de zonas (`Organizador`):** generar zonas automáticamente por `EtapaCategoria`, permitir mover parejas manualmente entre zonas antes de iniciar y disparar el algoritmo de grillado horario por `EtapaSedeJornada`.
-  - [ ] **Auth del Planillero:** endpoint `POST /api/auth/planillero` que recibe `(EtapaSedeId, Pin)`, verifica contra `PinPlanilleroHash` con **Rate Limiting** anti fuerza bruta, y emite token acotado únicamente a esa `EtapaSedeId` y `EtapaId`.
-  - [ ] **Carga de resultados del Planillero:** endpoint para cargar marcadores de sets, `Walkover` o `Retiro` validando en servidor:
+  - [x] **Armado y edición de zonas (`Organizador`):** generar zonas automáticamente por `EtapaCategoria`, permitir mover parejas manualmente entre zonas antes de iniciar y disparar el algoritmo de grillado horario por `EtapaSedeJornada`.
+  - [x] **Auth del Planillero:** endpoint `POST /api/auth/planillero` que recibe `(EtapaSedeId, Pin)`, verifica contra `PinPlanilleroHash` con **Rate Limiting** anti fuerza bruta, y emite token acotado únicamente a esa `EtapaSedeId` y `EtapaId`.
+  - [x] **Carga de resultados del Planillero:** endpoint para cargar marcadores de sets, `Walkover` o `Retiro` validando en servidor:
     1. El partido pertenece a su `EtapaSedeId`.
     2. La `EtapaSedeJornada` y la `Zona` están abiertas (`Cerrada == false`).
     3. No es un partido de llave con jornada/zona cerrada.
-  - [ ] **Recálculo atómico y concurrencia:** ejecutar carga de resultado + recálculo de tabla de posiciones dentro de una **transacción** con control de concurrencia optimista (`xmin` / `RowVersion`).
-  - [ ] **Cierre de zona / jornada (`Organizador`):** cerrar zona del sábado (con desempate manual opcional si hubiera empate absoluto), bloqueando desde ese momento al planillero y habilitando solo correcciones del organizador.
+  - [x] **Recálculo atómico y concurrencia:** ejecutar carga de resultado + recálculo de tabla de posiciones dentro de una **transacción** con control de concurrencia optimista (`xmin` / `RowVersion`).
+  - [x] **Cierre de zona / jornada (`Organizador`):** cerrar zona del sábado (con desempate manual opcional si hubiera empate absoluto), bloqueando desde ese momento al planillero y habilitando solo correcciones del organizador.
 - **Tareas Frontend:**
   - [ ] **Vista `Organizador` de Sábado:** generador de zonas, editor de horarios/canchas, visualización de tablas de posiciones en tiempo real y botón de cierre de zona/jornada (con soporte de desempate manual si aplica).
   - [ ] **Vista móvil `Planillero`:** acceso directo por URL/QR de sede + teclado numérico para PIN, listado limpio filtrado por cancha/horario del complejo, modal rápido para cargar los 3 sets (o W.O. / Retiro) con confirmación clara y estado de bloqueo cuando el organizador cierra la jornada.
 - **Tests obligatorios:**
-  - [ ] Rate limiting en login de PIN, rechazo `403` si un planillero intenta tocar un partido de otro complejo o de una zona/jornada cerrada, verificación transaccional del recálculo de posiciones.
+  - [x] Rate limiting en login de PIN, rechazo `403` si un planillero intenta tocar un partido de otro complejo o de una zona/jornada cerrada, verificación transaccional del recálculo de posiciones.
   - [ ] Tests de UI para carga de partido normal, tiebreak, supertiebreak y W.O.
 - **Criterio de terminado:** Simulación completa del sábado desde celular (login por PIN, carga de partidos de zona, recálculo automático de posiciones, bloqueo al cerrar); PRs mergeados a `develop` y cierre de Hito a `main`.
 
@@ -209,6 +209,8 @@ Para **cada tarea** respetamos siempre este circuito:
   - [ ] **Banners de sponsors locales** en la vista pública (monetización adicional).
   - [ ] Exportación a PDF / impresión de planillas físicas para entregar a los complejos el viernes.
   - [ ] Cola de reintento / soporte offline básico para planilleros en clubes con mala señal 4G.
+  - [ ] Botón **"Cómo llegar" con Google Maps** por sede (`EtapaSede.GoogleMapsUrl` opcional validada a dominios oficiales de Maps + fallback gratuito por búsqueda de dirección; *quick win* `$0` evaluable antes del Hito 6 si hay margen).
+  - [ ] **Logos de escuelitas** (subida liviana al mismo Storage externo de V2 + avatar fallback por iniciales en el Frontend).
 
 ---
 

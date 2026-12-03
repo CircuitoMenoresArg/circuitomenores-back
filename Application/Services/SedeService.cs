@@ -120,6 +120,44 @@ public sealed class SedeService(
         return MapearJornada(jornada);
     }
 
+    public async Task<JornadaDto> CerrarJornadaAsync(
+        Guid etapaId,
+        Guid sedeId,
+        Guid jornadaId,
+        CancellationToken ct = default)
+    {
+        var jornada = await sedeRepo.GetTrackedJornadaByIdAsync(etapaId, sedeId, jornadaId, ct)
+            ?? throw new NotFoundException($"No se encontró la jornada '{jornadaId}'.");
+
+        if (jornada.Cerrada)
+        {
+            throw new ConflictException("La jornada ya se encuentra cerrada.");
+        }
+
+        jornada.Cerrar();
+        await sedeRepo.SaveChangesAsync(ct);
+        return MapearJornada(jornada);
+    }
+
+    public async Task<JornadaDto> ReabrirJornadaAsync(
+        Guid etapaId,
+        Guid sedeId,
+        Guid jornadaId,
+        CancellationToken ct = default)
+    {
+        var jornada = await sedeRepo.GetTrackedJornadaByIdAsync(etapaId, sedeId, jornadaId, ct)
+            ?? throw new NotFoundException($"No se encontró la jornada '{jornadaId}'.");
+
+        if (!jornada.Cerrada)
+        {
+            throw new ConflictException("La jornada ya se encuentra abierta.");
+        }
+
+        jornada.Reabrir();
+        await sedeRepo.SaveChangesAsync(ct);
+        return MapearJornada(jornada);
+    }
+
     private static SedeDto MapearSede(EtapaSede s) => new(
         s.Id,
         s.EtapaId,

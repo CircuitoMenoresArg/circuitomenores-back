@@ -10,4 +10,5 @@ public sealed record JwtTokenResult(string AccessToken, DateTimeOffset ExpiresAt
 public interface IJwtTokenService
 {
     JwtTokenResult GenerateToken(Usuario usuario);
+    JwtTokenResult GeneratePlanilleroToken(EtapaSede sede);
 }

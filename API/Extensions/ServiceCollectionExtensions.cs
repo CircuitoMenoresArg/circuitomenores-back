@@ -60,7 +60,14 @@ public static class ServiceCollectionExtensions
             options.AddPolicy(AuthorizationPolicies.OrganizadorDeEtapa, policy =>
                 policy.RequireAuthenticatedUser()
                     .AddRequirements(new OrganizadorDeEtapaRequirement()));
+
+            options.AddPolicy(AuthorizationPolicies.PlanilleroOnly, policy =>
+                policy.RequireAuthenticatedUser()
+                    .RequireRole(AuthorizationPolicies.PlanilleroRole));
         });
+
+        services.AddRateLimiter(_ => { });
+        services.ConfigureOptions<ConfigurePlanilleroRateLimiterOptions>();
 
         var corsOriginsFromArray = configuration
             .GetSection("Cors:AllowedOrigins")

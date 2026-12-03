@@ -42,4 +42,37 @@ public class EtapaCategoria : BaseEntity
     public IReadOnlyCollection<Pareja> Parejas => _parejas;
     public IReadOnlyCollection<Zona> Zonas => _zonas;
     public IReadOnlyCollection<Partido> Partidos => _partidos;
+
+    public void MarcarZonasGeneradas(int cantidadZonas)
+    {
+        var cantidad = DomainGuard.Positive(cantidadZonas, "cantidad de zonas");
+
+        if (Estado is EstadoEtapaCategoria.LlavesGeneradas or EstadoEtapaCategoria.Finalizada)
+        {
+            throw new DomainException("No se pueden generar zonas cuando la categoría ya tiene llaves o está finalizada.");
+        }
+
+        CantidadZonas = cantidad;
+        Estado = EstadoEtapaCategoria.ZonasGeneradas;
+    }
+
+    public void MarcarZonasCerradas()
+    {
+        if (Estado != EstadoEtapaCategoria.ZonasGeneradas)
+        {
+            throw new DomainException("Solo se pueden cerrar zonas cuando la categoría está en estado ZonasGeneradas.");
+        }
+
+        Estado = EstadoEtapaCategoria.ZonasCerradas;
+    }
+
+    public void ReabrirZonas()
+    {
+        if (Estado is EstadoEtapaCategoria.LlavesGeneradas or EstadoEtapaCategoria.Finalizada)
+        {
+            throw new DomainException("No se pueden reabrir zonas cuando la categoría ya tiene llaves o está finalizada.");
+        }
+
+        Estado = EstadoEtapaCategoria.ZonasGeneradas;
+    }
 }
