@@ -23,6 +23,14 @@ public sealed class SedeRepository(AppDbContext dbContext) : ISedeRepository
             .FirstOrDefaultAsync(s => s.EtapaId == etapaId && s.Id == sedeId, ct);
     }
 
+    public async Task<EtapaSede?> GetByIdConEtapaAsync(Guid etapaSedeId, CancellationToken ct = default)
+    {
+        return await dbContext.EtapaSedes
+            .AsNoTracking()
+            .Include(s => s.Etapa)
+            .FirstOrDefaultAsync(s => s.Id == etapaSedeId, ct);
+    }
+
     public async Task<EtapaSedeJornada?> GetTrackedJornadaByIdAsync(
         Guid etapaId,
         Guid sedeId,

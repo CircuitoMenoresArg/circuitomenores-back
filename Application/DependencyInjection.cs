@@ -14,9 +14,11 @@ public static class DependencyInjection
         services.AddSingleton<TablaZonaService>();
         services.AddSingleton<GrilladoService>();
         services.AddSingleton<LlavesService>();
+        services.AddSingleton<ArmadoZonasService>();
 
         services.AddScoped<GetCategoriasUseCase>();
         services.AddScoped<LoginUseCase>();
+        services.AddScoped<PlanilleroLoginUseCase>();
         services.AddScoped<GetCurrentUserUseCase>();
 
         services.AddScoped<UsuarioService>();
@@ -26,6 +28,9 @@ public static class DependencyInjection
         services.AddScoped<JugadorService>();
         services.AddScoped<ParejaService>();
         services.AddScoped<FinanzasService>();
+        services.AddScoped<ZonaService>();
+        services.AddScoped<HorarioService>();
+        services.AddScoped<ResultadoPartidoService>();
 
         return services;
     }

@@ -72,4 +72,26 @@ public sealed class SedesController(SedeService sedeService) : ControllerBase
     {
         return Ok(await sedeService.ActualizarJornadaAsync(etapaId, sedeId, jornadaId, dto, ct));
     }
+
+    [HttpPost("{sedeId:guid}/jornadas/{jornadaId:guid}/cerrar")]
+    [Authorize(Policy = AuthorizationPolicies.OrganizadorDeEtapa)]
+    public async Task<ActionResult<JornadaDto>> CerrarJornada(
+        Guid etapaId,
+        Guid sedeId,
+        Guid jornadaId,
+        CancellationToken ct)
+    {
+        return Ok(await sedeService.CerrarJornadaAsync(etapaId, sedeId, jornadaId, ct));
+    }
+
+    [HttpPost("{sedeId:guid}/jornadas/{jornadaId:guid}/reabrir")]
+    [Authorize(Policy = AuthorizationPolicies.OrganizadorDeEtapa)]
+    public async Task<ActionResult<JornadaDto>> ReabrirJornada(
+        Guid etapaId,
+        Guid sedeId,
+        Guid jornadaId,
+        CancellationToken ct)
+    {
+        return Ok(await sedeService.ReabrirJornadaAsync(etapaId, sedeId, jornadaId, ct));
+    }
 }

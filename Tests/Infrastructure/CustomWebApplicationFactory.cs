@@ -37,6 +37,9 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
                 ["Jwt:Issuer"] = TestJwtIssuer,
                 ["Jwt:Audience"] = TestJwtAudience,
                 ["Jwt:ExpirationMinutes"] = "60",
+                ["Jwt:PlanilleroExpirationMinutes"] = "720",
+                ["RateLimiting:PlanilleroPin:PermitLimit"] = "100",
+                ["RateLimiting:PlanilleroPin:WindowSeconds"] = "60",
                 ["Seed:SuperAdmin:Nombre"] = "SuperAdmin Test",
                 ["Seed:SuperAdmin:Email"] = TestSuperAdminEmail,
                 ["Seed:SuperAdmin:Password"] = TestSuperAdminPassword

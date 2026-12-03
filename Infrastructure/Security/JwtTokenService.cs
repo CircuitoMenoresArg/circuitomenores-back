@@ -16,9 +16,6 @@ public sealed class JwtTokenService(IOptions<JwtOptions> optionsAccessor) : IJwt
     {
         _options.Validate();
 
-        var now = DateTimeOffset.UtcNow;
-        var expires = now.AddMinutes(_options.ExpirationMinutes);
-
         var claims = new List<Claim>
         {
             new(JwtRegisteredClaimNames.Sub, usuario.Id.ToString()),
@@ -28,6 +25,31 @@ public sealed class JwtTokenService(IOptions<JwtOptions> optionsAccessor) : IJwt
             new(ClaimTypes.Role, usuario.Rol.ToString()),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         };
+
+        return CrearToken(claims, _options.ExpirationMinutes);
+    }
+
+    public JwtTokenResult GeneratePlanilleroToken(EtapaSede sede)
+    {
+        _options.Validate();
+
+        var claims = new List<Claim>
+        {
+            new(JwtRegisteredClaimNames.Sub, sede.Id.ToString()),
+            new(ClaimTypes.Role, "Planillero"),
+            new("etapa_sede_id", sede.Id.ToString()),
+            new("etapa_id", sede.EtapaId.ToString()),
+            new("sede_nombre", sede.NombreComplejo),
+            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+        };
+
+        return CrearToken(claims, _options.PlanilleroExpirationMinutes);
+    }
+
+    private JwtTokenResult CrearToken(IReadOnlyList<Claim> claims, int expirationMinutes)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var expires = now.AddMinutes(expirationMinutes);
 
         var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_options.SecretKey));
         var credentials = new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256);

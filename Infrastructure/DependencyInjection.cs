@@ -41,6 +41,8 @@ public static class DependencyInjection
         services.AddScoped<IJugadorRepository, JugadorRepository>();
         services.AddScoped<IParejaRepository, ParejaRepository>();
         services.AddScoped<IPagoRepository, PagoRepository>();
+        services.AddScoped<IZonaRepository, ZonaRepository>();
+        services.AddScoped<IPartidoRepository, PartidoRepository>();
         services.AddScoped<IEtapaOwnershipChecker, EtapaOwnershipChecker>();
 
         return services;

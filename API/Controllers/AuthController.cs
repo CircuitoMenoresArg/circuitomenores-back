@@ -6,6 +6,7 @@ using Application.Interfaces.Security;
 using Application.UseCases.Auth;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace API.Controllers;
 
@@ -13,6 +14,7 @@ namespace API.Controllers;
 [Route("api/auth")]
 public sealed class AuthController(
     LoginUseCase loginUseCase,
+    PlanilleroLoginUseCase planilleroLoginUseCase,
     GetCurrentUserUseCase getCurrentUserUseCase,
     IEtapaOwnershipChecker etapaOwnershipChecker) : ControllerBase
 {
@@ -28,8 +30,35 @@ public sealed class AuthController(
         return Ok(response);
     }
 
+    [HttpGet("planillero/{etapaSedeId:guid}")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(PlanilleroSedeInfoDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<PlanilleroSedeInfoDto>> ObtenerInfoSedePlanillero(
+        Guid etapaSedeId,
+        CancellationToken ct)
+    {
+        var info = await planilleroLoginUseCase.ObtenerInfoSedeAsync(etapaSedeId, ct);
+        return Ok(info);
+    }
+
+    [HttpPost("planillero")]
+    [AllowAnonymous]
+    [EnableRateLimiting(AuthorizationPolicies.PlanilleroPinRateLimit)]
+    [ProducesResponseType(typeof(PlanilleroLoginResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
+    public async Task<ActionResult<PlanilleroLoginResponseDto>> LoginPlanillero(
+        [FromBody] PlanilleroLoginRequestDto request,
+        CancellationToken ct)
+    {
+        var response = await planilleroLoginUseCase.ExecuteAsync(request, ct);
+        return Ok(response);
+    }
+
     [HttpGet("me")]
-    [Authorize]
+    [Authorize(Policy = AuthorizationPolicies.ProfesorOrSuperAdmin)]
     [ProducesResponseType(typeof(UsuarioAutenticadoDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<UsuarioAutenticadoDto>> Me(CancellationToken ct)
