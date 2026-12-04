@@ -20,7 +20,7 @@ Documento guía paso a paso para llevar la plataforma **Circuito de Menores de P
 | **Hito 2** | Motor Deportivo (`Domain/Services`) | Back | `feat/motor-deportivo` | ✅ Mergeado en `develop` *(PR #4)* |
 | **Hito 3** | Gestión Pre-Torneo y Finanzas | Back + Front | `feat/etapas-inscripciones-finanzas` / `feat/paneles-gestion` | ✅ Completado *(Back + Front)* |
 | **Hito 4** | Operación del Sábado (Zonas, Horarios y Planillero) | Back + Front | `feat/zonas-y-planillero` | ⏳ En curso *(Backend listo en `feat/zonas-y-planillero` — pendiente Front)* |
-| **Hito 5** | Llaves del Domingo y Vista Pública en Vivo | Back + Front | `feat/llaves-y-vista-publica` | ⬜ Pendiente |
+| **Hito 5** | Llaves del Domingo y Vista Pública en Vivo | Back + Front | `feat/llaves-y-vista-publica` | ⏳ En curso *(Backend listo en `feat/llaves-y-vista-publica` — pendiente Front)* |
 | **Hito 6** | Deploy a Producción y Simulacro Real | Infra / Back / Front | `chore/config-produccion` | ⬜ Pendiente |
 | **Hito 7** | Extras V2 (Post-primer torneo real) | Back + Front | Varias `feat/*` | ⬜ Backlog V2 |
 
@@ -164,12 +164,12 @@ Para **cada tarea** respetamos siempre este circuito:
 - **Ramas sugeridas:** `feat/llaves-y-vista-publica` (desde `develop` en Back y Front)
 - **Objetivo:** Publicar llaves al instante el sábado a la tarde/noche (sin trasnochar armando Excels) y soportar cientos de padres consultando en vivo el domingo sin sobrecargar la base de datos.
 - **Tareas Backend:**
-  - [ ] **Llaves híbridas y promoción (`Organizador`):**
+  - [x] **Llaves híbridas y promoción (`Organizador`):**
     - Sugerir llave por plantilla según zonas, permitir reasignar etiquetas/posiciones manualmente y programar horarios/canchas del domingo.
     - Endpoint para **promover una pareja del sábado a la llave de una categoría superior** (ajustando ambas llaves sin romper las zonas del sábado).
     - Carga/corrección de resultados de llave con propagación y recálculo automático por `PartidoSiguienteId`.
-  - [ ] **Tiempo real con `SignalR`:** Hub agrupado por `EtapaCategoriaId` que notifica actualización de tabla de zona, horario o cuadro de llave al guardar resultados.
-  - [ ] **Endpoints públicos con `IMemoryCache`:**
+  - [x] **Tiempo real con `SignalR`:** Hub agrupado por `EtapaCategoriaId` que notifica actualización de tabla de zona, horario o cuadro de llave al guardar resultados.
+  - [x] **Endpoints públicos con `IMemoryCache`:**
     - Rutas `/api/public/*` disponibles únicamente cuando `Etapa.Publicada == true` (si `false`, no mostrar información del torneo no habilitado).
     - Buscador por jugador, escuelita o categoría; consulta de zonas, tablas, cronograma y llaves.
     - Cacheo en memoria (`IMemoryCache`) con **invalidación explícita** ante cualquier carga/edición de resultado, zona, horario o llave.
@@ -181,8 +181,8 @@ Para **cada tarea** respetamos siempre este circuito:
     - Pestañas limpias para celular: *Mis Partidos / Cronograma*, *Zonas y Posiciones* y *Llaves*.
     - Suscripción automática a SignalR por categoría para ver marcadores y clasificados en vivo sin refrescar el navegador.
 - **Tests obligatorios:**
-  - [ ] `Tests/Security/`: verificar explícitamente que los JSON de `/api/public/*` nunca contienen `dni`, `fechaNacimiento`, `email`, `telefono`, `monto` ni `pin`, y que una etapa con `Publicada = false` no aparece públicamente.
-  - [ ] Tests de invalidación de caché y propagación de ganadores/correcciones en llaves.
+  - [x] `Tests/Security/`: verificar explícitamente que los JSON de `/api/public/*` nunca contienen `dni`, `fechaNacimiento`, `email`, `telefono`, `monto` ni `pin`, y que una etapa con `Publicada = false` no aparece públicamente.
+  - [x] Tests de invalidación de caché y propagación de ganadores/correcciones en llaves.
 - **Criterio de terminado:** Al cargar un resultado como planillero/organizador, la vista pública abierta en otra ventana se actualiza en vivo vía SignalR sin hits innecesarios a PostgreSQL; PRs mergeados a `develop` y cierre de Hito a `main`.
 
 ---

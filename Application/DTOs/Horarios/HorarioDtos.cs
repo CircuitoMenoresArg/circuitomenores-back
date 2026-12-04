@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Domain.Enums;
 
 namespace Application.DTOs.Horarios;
 
@@ -7,7 +8,8 @@ public sealed record GenerarGrilladoDto(
     IReadOnlyList<Guid>? EtapaCategoriaIds = null,
     [Range(0, 10)] int DescansoTurnos = 1,
     bool PermitirSeguidos = false,
-    bool ReprogramarExistentes = false);
+    bool ReprogramarExistentes = false,
+    TipoJornada TipoJornada = TipoJornada.SabadoZonas);
 
 public sealed record TurnoGeneradoDto(
     Guid PartidoId,
@@ -49,4 +51,6 @@ public sealed record PartidoHorarioDto(
     DateTimeOffset? FechaHoraProgramada,
     string Estado,
     Guid? ParejaGanadoraId,
-    Guid ConcurrencyToken);
+    Guid ConcurrencyToken,
+    string? InstanciaLlave = null,
+    int? OrdenEnLlave = null);

@@ -17,8 +17,9 @@ public interface IPartidoRepository
         IReadOnlyList<Guid> jornadaIds,
         CancellationToken ct = default);
 
-    Task<IReadOnlyList<Partido>> GetTrackedPartidosZonaParaGrilladoAsync(
+    Task<IReadOnlyList<Partido>> GetTrackedPartidosParaGrilladoAsync(
         Guid etapaId,
+        TipoJornada tipoJornada,
         IReadOnlyList<Guid>? etapaCategoriaIds,
         IReadOnlyList<Guid> jornadaIds,
         CancellationToken ct = default);

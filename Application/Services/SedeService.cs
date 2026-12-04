@@ -1,5 +1,6 @@
 using Application.DTOs.Sedes;
 using Application.Exceptions;
+using Application.Interfaces.Caching;
 using Application.Interfaces.Persistence;
 using Application.Interfaces.Security;
 using Domain.Entities;
@@ -13,7 +14,8 @@ public sealed class SedeService(
     ISedeRepository sedeRepo,
     IEtapaRepository etapaRepo,
     IPinGeneratorService pinGenerator,
-    IPasswordHasherService passwordHasher)
+    IPasswordHasherService passwordHasher,
+    IPublicCacheService publicCache)
 {
     public async Task<IReadOnlyList<SedeDto>> ListarPorEtapaAsync(Guid etapaId, CancellationToken ct = default)
     {
@@ -37,6 +39,7 @@ public sealed class SedeService(
 
         var sede = new EtapaSede(Guid.NewGuid(), etapaId, dto.NombreComplejo, dto.Direccion, pinHash);
         await sedeRepo.AddSedeAsync(sede, ct);
+        publicCache.InvalidarEtapa(etapaId);
 
         return new SedeConPinDto(MapearSede(sede), pin);
     }
@@ -52,6 +55,7 @@ public sealed class SedeService(
 
         sede.Actualizar(dto.NombreComplejo, dto.Direccion);
         await sedeRepo.SaveChangesAsync(ct);
+        publicCache.InvalidarEtapa(etapaId);
 
         return MapearSede(sede);
     }
@@ -89,6 +93,7 @@ public sealed class SedeService(
             dto.DuracionTurnoMinutos);
 
         await sedeRepo.AddJornadaAsync(jornada, ct);
+        publicCache.InvalidarEtapa(etapaId);
         return MapearJornada(jornada);
     }
 
@@ -117,6 +122,7 @@ public sealed class SedeService(
             dto.DuracionTurnoMinutos);
 
         await sedeRepo.SaveChangesAsync(ct);
+        publicCache.InvalidarEtapa(etapaId);
         return MapearJornada(jornada);
     }
 
@@ -136,6 +142,7 @@ public sealed class SedeService(
 
         jornada.Cerrar();
         await sedeRepo.SaveChangesAsync(ct);
+        publicCache.InvalidarEtapa(etapaId);
         return MapearJornada(jornada);
     }
 
@@ -155,6 +162,7 @@ public sealed class SedeService(
 
         jornada.Reabrir();
         await sedeRepo.SaveChangesAsync(ct);
+        publicCache.InvalidarEtapa(etapaId);
         return MapearJornada(jornada);
     }
 

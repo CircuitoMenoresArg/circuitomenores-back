@@ -1,4 +1,5 @@
 using API.Extensions;
+using API.Hubs;
 using API.Middleware;
 using Application;
 using Application.Interfaces.Security;
@@ -49,6 +50,7 @@ app.MapGet("/health", () => Results.Ok(new
 }));
 
 app.MapControllers();
+app.MapHub<TorneoHub>("/hubs/torneo");
 
 app.Run();
 

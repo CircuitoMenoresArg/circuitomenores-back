@@ -1,5 +1,6 @@
 using Application.DTOs.Etapas;
 using Application.Exceptions;
+using Application.Interfaces.Caching;
 using Application.Interfaces.Persistence;
 using Domain.Entities;
 using Domain.Enums;
@@ -13,7 +14,8 @@ namespace Application.Services;
 public sealed class EtapaService(
     IEtapaRepository etapaRepo,
     IUsuarioRepository usuarioRepo,
-    ICategoriaRepository categoriaRepo)
+    ICategoriaRepository categoriaRepo,
+    IPublicCacheService publicCache)
 {
     public async Task<IReadOnlyList<EtapaResumenDto>> ListarAsync(
         Guid userId,
@@ -117,6 +119,9 @@ public sealed class EtapaService(
         etapa.EstablecerPublicacion(dto.Publicada);
         await etapaRepo.SaveChangesAsync(ct);
 
+        publicCache.InvalidarEtapasPublicadas();
+        publicCache.InvalidarEtapa(etapaId);
+
         var actualizada = await etapaRepo.GetByIdDetalleAsync(etapaId, ct)!;
         return MapearResumen(actualizada!);
     }
@@ -146,6 +151,9 @@ public sealed class EtapaService(
 
         etapa.CambiarEstado(dto.Estado);
         await etapaRepo.SaveChangesAsync(ct);
+
+        publicCache.InvalidarEtapasPublicadas();
+        publicCache.InvalidarEtapa(etapaId);
 
         var actualizada = await etapaRepo.GetByIdDetalleAsync(etapaId, ct)!;
         return MapearResumen(actualizada!);

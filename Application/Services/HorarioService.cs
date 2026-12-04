@@ -1,6 +1,8 @@
 using Application.DTOs.Horarios;
 using Application.Exceptions;
+using Application.Interfaces.Caching;
 using Application.Interfaces.Persistence;
+using Application.Interfaces.Realtime;
 using Application.Services.Helpers;
 using Domain.Entities;
 using Domain.Enums;
@@ -16,7 +18,9 @@ namespace Application.Services;
 public sealed class HorarioService(
     IPartidoRepository partidoRepo,
     IEtapaRepository etapaRepo,
-    GrilladoService grilladoService)
+    GrilladoService grilladoService,
+    IPublicCacheService publicCache,
+    ITorneoNotifier torneoNotifier)
 {
     private static readonly TimeSpan OffsetArgentina = TimeSpan.FromHours(-3);
 
@@ -36,6 +40,8 @@ public sealed class HorarioService(
             .ThenBy(p => p.NumeroCancha ?? int.MaxValue)
             .ThenBy(p => p.EtapaCategoria.Categoria.Orden)
             .ThenBy(p => p.Zona?.Nombre ?? string.Empty, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(p => p.InstanciaLlave ?? InstanciaLlave.Dieciseisavos)
+            .ThenBy(p => p.OrdenEnLlave ?? 0)
             .Select(MapearHorarioDto)
             .ToList();
     }
@@ -67,9 +73,10 @@ public sealed class HorarioService(
 
         foreach (var j in jornadas)
         {
-            if (j.TipoJornada != TipoJornada.SabadoZonas)
+            if (j.TipoJornada != dto.TipoJornada)
             {
-                throw new DomainException("El grillado de zonas solo puede ejecutarse sobre jornadas de sábado.");
+                var esperado = dto.TipoJornada == TipoJornada.SabadoZonas ? "sábado" : "domingo";
+                throw new DomainException($"El grillado solicitado solo puede ejecutarse sobre jornadas de {esperado}.");
             }
 
             if (j.Cerrada)
@@ -83,8 +90,9 @@ public sealed class HorarioService(
             .Distinct()
             .ToHashSet();
 
-        var todosPartidos = await partidoRepo.GetTrackedPartidosZonaParaGrilladoAsync(
+        var todosPartidos = await partidoRepo.GetTrackedPartidosParaGrilladoAsync(
             etapaId,
+            dto.TipoJornada,
             categoriasFiltro?.ToList(),
             jornadaIds,
             ct);
@@ -98,11 +106,17 @@ public sealed class HorarioService(
             var enCategoriaObjetivo = categoriasFiltro is null || categoriasFiltro.Count == 0 ||
                 categoriasFiltro.Contains(p.EtapaCategoriaId);
 
-            var editable = enCategoriaObjetivo
-                && p.Estado == EstadoPartido.Programado
-                && p.Zona is not null
-                && !p.Zona.Cerrada
-                && p.EtapaCategoria.Estado == EstadoEtapaCategoria.ZonasGeneradas;
+            var editable = dto.TipoJornada == TipoJornada.SabadoZonas
+                ? enCategoriaObjetivo
+                    && p.Estado == EstadoPartido.Programado
+                    && p.Zona is not null
+                    && !p.Zona.Cerrada
+                    && p.EtapaCategoria.Estado == EstadoEtapaCategoria.ZonasGeneradas
+                : enCategoriaObjetivo
+                    && p.Estado == EstadoPartido.Programado
+                    && p.InstanciaLlave.HasValue
+                    && !LlaveHelper.EsBye(p)
+                    && p.EtapaCategoria.Estado == EstadoEtapaCategoria.LlavesGeneradas;
 
             var yaTieneHorario = p.EtapaSedeJornadaId.HasValue
                 && p.NumeroCancha.HasValue
@@ -184,6 +198,12 @@ public sealed class HorarioService(
                 t.SinDescanso))
             .ToList();
 
+        publicCache.InvalidarEtapa(etapaId);
+        foreach (var catId in resultado.Turnos.Select(t => partidosPorId[t.PartidoId].EtapaCategoriaId).Distinct())
+        {
+            await torneoNotifier.NotificarActualizacionCategoriaAsync(etapaId, catId, "HorarioActualizado", ct);
+        }
+
         return new GrilladoGeneradoDto(
             turnosDto.Count,
             turnosDto.Count(t => t.SinDescanso),
@@ -227,6 +247,16 @@ public sealed class HorarioService(
         if (partido.ZonaId.HasValue && jornada.TipoJornada != TipoJornada.SabadoZonas)
         {
             throw new DomainException("Un partido de zona debe programarse en una jornada de sábado.");
+        }
+
+        if (partido.InstanciaLlave.HasValue && jornada.TipoJornada != TipoJornada.DomingoLlaves)
+        {
+            throw new DomainException("Un partido de llave debe programarse en una jornada de domingo.");
+        }
+
+        if (partido.InstanciaLlave.HasValue && LlaveHelper.EsBye(partido))
+        {
+            throw new DomainException("Un partido BYE no requiere asignación horaria.");
         }
 
         if (dto.NumeroCancha > jornada.CantidadCanchas)
@@ -298,6 +328,9 @@ public sealed class HorarioService(
         partido.AsignarHorario(jornada.Id, dto.NumeroCancha, inicio);
         await partidoRepo.SaveChangesConConcurrenciaAsync(ct);
 
+        publicCache.InvalidarCategoria(etapaId, partido.EtapaCategoriaId);
+        await torneoNotifier.NotificarActualizacionCategoriaAsync(etapaId, partido.EtapaCategoriaId, "HorarioActualizado", ct);
+
         var actualizado = await partidoRepo.GetPartidosEtapaParaHorariosAsync(etapaId, etapaCategoriaId: partido.EtapaCategoriaId, ct: ct);
         var encontrado = actualizado.First(p => p.Id == partido.Id);
         return MapearHorarioDto(encontrado);
@@ -309,7 +342,7 @@ public sealed class HorarioService(
     {
         var inputs = new List<PartidoGrillaInput>(aProgramar.Count + fijos.Count);
 
-        foreach (var grupoZona in aProgramar.GroupBy(p => p.ZonaId))
+        foreach (var grupoZona in aProgramar.Where(p => p.ZonaId.HasValue).GroupBy(p => p.ZonaId))
         {
             var ordenados = grupoZona.OrderBy(p => p.Id).ToList();
             for (var idx = 0; idx < ordenados.Count; idx++)
@@ -317,6 +350,14 @@ public sealed class HorarioService(
                 var p = ordenados[idx];
                 inputs.Add(new PartidoGrillaInput(p.Id, p.Pareja1Id, p.Pareja2Id, Prioridad: idx));
             }
+        }
+
+        foreach (var p in aProgramar.Where(p => p.InstanciaLlave.HasValue)
+                     .OrderBy(p => p.InstanciaLlave!.Value)
+                     .ThenBy(p => p.OrdenEnLlave ?? 0))
+        {
+            var prioridad = ((int)p.InstanciaLlave!.Value * 100) + (p.OrdenEnLlave ?? 0);
+            inputs.Add(new PartidoGrillaInput(p.Id, p.Pareja1Id, p.Pareja2Id, Prioridad: prioridad));
         }
 
         foreach (var f in fijos)
@@ -346,5 +387,7 @@ public sealed class HorarioService(
         p.FechaHoraProgramada,
         p.Estado.ToString(),
         p.ParejaGanadoraId,
-        p.ConcurrencyToken);
+        p.ConcurrencyToken,
+        p.InstanciaLlave?.ToString(),
+        p.OrdenEnLlave);
 }
