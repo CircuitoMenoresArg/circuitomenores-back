@@ -1,4 +1,6 @@
+using API.Realtime;
 using API.Security;
+using Application.Interfaces.Realtime;
 using Domain.Enums;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -17,6 +19,7 @@ public static class ServiceCollectionExtensions
         services.AddHttpContextAccessor();
         services.AddMemoryCache();
         services.AddSignalR();
+        services.AddScoped<ITorneoNotifier, SignalRTorneoNotifier>();
 
         services.AddSwaggerGen(options =>
         {

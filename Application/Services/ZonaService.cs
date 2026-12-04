@@ -1,6 +1,8 @@
 using Application.DTOs.Zonas;
 using Application.Exceptions;
+using Application.Interfaces.Caching;
 using Application.Interfaces.Persistence;
+using Application.Interfaces.Realtime;
 using Application.Services.Helpers;
 using Domain.Entities;
 using Domain.Enums;
@@ -15,9 +17,13 @@ namespace Application.Services;
 /// </summary>
 public sealed class ZonaService(
     IZonaRepository zonaRepo,
+    ILlaveRepository llaveRepo,
     ArmadoZonasService armadoZonasService,
     MarcadorService marcadorService,
-    TablaZonaService tablaZonaService)
+    TablaZonaService tablaZonaService,
+    LlavesService llavesService,
+    IPublicCacheService publicCache,
+    ITorneoNotifier torneoNotifier)
 {
     public async Task<IReadOnlyList<ZonaDetalleDto>> ListarPorCategoriaAsync(
         Guid etapaId,
@@ -128,6 +134,9 @@ public sealed class ZonaService(
             asignacionesParejas,
             ct);
 
+        publicCache.InvalidarCategoria(etapaId, etapaCategoriaId);
+        await torneoNotifier.NotificarActualizacionCategoriaAsync(etapaId, etapaCategoriaId, "ZonaActualizada", ct);
+
         return await ListarPorCategoriaAsync(etapaId, etapaCategoriaId, ct);
     }
 
@@ -227,6 +236,10 @@ public sealed class ZonaService(
         }
 
         await zonaRepo.ReubicarParejasYRegenerarPartidosAsync(partidosAnteriores, partidosNuevos, ct);
+
+        publicCache.InvalidarCategoria(etapaId, etapaCategoriaId);
+        await torneoNotifier.NotificarActualizacionCategoriaAsync(etapaId, etapaCategoriaId, "ZonaActualizada", ct);
+
         return await ListarPorCategoriaAsync(etapaId, etapaCategoriaId, ct);
     }
 
@@ -326,6 +339,28 @@ public sealed class ZonaService(
 
         await zonaRepo.SaveChangesConConcurrenciaAsync(ct);
 
+        var reResolvioLlave = await LlaveHelper.ReResolverLlaveSiExisteAsync(
+            etapaId,
+            zona.EtapaCategoriaId,
+            llaveRepo,
+            llavesService,
+            marcadorService,
+            tablaZonaService,
+            setsOverride: null,
+            ct);
+
+        if (reResolvioLlave)
+        {
+            await llaveRepo.SaveChangesConConcurrenciaAsync(ct);
+        }
+
+        publicCache.InvalidarCategoria(etapaId, zona.EtapaCategoriaId);
+        await torneoNotifier.NotificarActualizacionCategoriaAsync(
+            etapaId,
+            zona.EtapaCategoriaId,
+            reResolvioLlave ? "LlaveActualizada" : "ZonaActualizada",
+            ct);
+
         var actualizada = await zonaRepo.GetTrackedZonaDetalleAsync(etapaId, zonaId, ct)
             ?? throw new NotFoundException($"No se encontró la zona '{zonaId}'.");
 
@@ -359,6 +394,10 @@ public sealed class ZonaService(
         zona.EtapaCategoria.ReabrirZonas();
 
         await zonaRepo.SaveChangesConConcurrenciaAsync(ct);
+
+        publicCache.InvalidarCategoria(etapaId, zona.EtapaCategoriaId);
+        await torneoNotifier.NotificarActualizacionCategoriaAsync(etapaId, zona.EtapaCategoriaId, "ZonaActualizada", ct);
+
         return ZonaTablaHelper.MapearZonaDetalle(
             zona,
             zona.EtapaCategoria.Categoria.TipoFormato,

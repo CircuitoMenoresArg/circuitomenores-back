@@ -139,6 +139,20 @@ public class Partido : BaseEntity
         TouchConcurrencyToken();
     }
 
+    public void ActualizarEtiquetasOrigen(string? etiquetaOrigen1, string? etiquetaOrigen2)
+    {
+        EtiquetaOrigen1 = DomainGuard.OptionalText(etiquetaOrigen1, 60, "etiqueta origen 1");
+        EtiquetaOrigen2 = DomainGuard.OptionalText(etiquetaOrigen2, 60, "etiqueta origen 2");
+        TouchConcurrencyToken();
+    }
+
+    public void DesvincularSiguiente()
+    {
+        PartidoSiguienteId = null;
+        SlotSiguiente = null;
+        TouchConcurrencyToken();
+    }
+
     public void RegistrarEstadoResultado(EstadoPartido estado, Guid? parejaGanadoraId, string? observacion = null)
     {
         if (!Enum.IsDefined(estado))

@@ -1,5 +1,7 @@
+using Application.Interfaces.Caching;
 using Application.Interfaces.Persistence;
 using Application.Interfaces.Security;
+using Infrastructure.Caching;
 using Infrastructure.Data;
 using Infrastructure.Repositories;
 using Infrastructure.Security;
@@ -32,6 +34,7 @@ public static class DependencyInjection
         services.AddSingleton<IPasswordHasherService, PasswordHasherService>();
         services.AddSingleton<IPinGeneratorService, PinGeneratorService>();
         services.AddSingleton<IJwtTokenService, JwtTokenService>();
+        services.AddSingleton<IPublicCacheService, MemoryPublicCacheService>();
 
         services.AddScoped<ICategoriaRepository, CategoriaRepository>();
         services.AddScoped<IUsuarioRepository, UsuarioRepository>();
@@ -43,6 +46,8 @@ public static class DependencyInjection
         services.AddScoped<IPagoRepository, PagoRepository>();
         services.AddScoped<IZonaRepository, ZonaRepository>();
         services.AddScoped<IPartidoRepository, PartidoRepository>();
+        services.AddScoped<ILlaveRepository, LlaveRepository>();
+        services.AddScoped<IPublicRepository, PublicRepository>();
         services.AddScoped<IEtapaOwnershipChecker, EtapaOwnershipChecker>();
 
         return services;

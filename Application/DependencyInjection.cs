@@ -31,6 +31,8 @@ public static class DependencyInjection
         services.AddScoped<ZonaService>();
         services.AddScoped<HorarioService>();
         services.AddScoped<ResultadoPartidoService>();
+        services.AddScoped<LlaveService>();
+        services.AddScoped<PublicQueryService>();
 
         return services;
     }

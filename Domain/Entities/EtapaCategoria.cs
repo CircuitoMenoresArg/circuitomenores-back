@@ -75,4 +75,34 @@ public class EtapaCategoria : BaseEntity
 
         Estado = EstadoEtapaCategoria.ZonasGeneradas;
     }
+
+    public void MarcarLlavesGeneradas()
+    {
+        if (Estado is EstadoEtapaCategoria.Abierta or EstadoEtapaCategoria.Finalizada)
+        {
+            throw new DomainException("Para generar llaves la categoría debe tener zonas generadas o cerradas.");
+        }
+
+        Estado = EstadoEtapaCategoria.LlavesGeneradas;
+    }
+
+    public void MarcarFinalizada()
+    {
+        if (Estado != EstadoEtapaCategoria.LlavesGeneradas)
+        {
+            throw new DomainException("Solo se puede finalizar una categoría con llaves generadas.");
+        }
+
+        Estado = EstadoEtapaCategoria.Finalizada;
+    }
+
+    public void ReabrirLlaves()
+    {
+        if (Estado != EstadoEtapaCategoria.Finalizada)
+        {
+            return;
+        }
+
+        Estado = EstadoEtapaCategoria.LlavesGeneradas;
+    }
 }

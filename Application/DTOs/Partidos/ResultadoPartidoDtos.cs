@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Application.DTOs.Llaves;
 using Application.DTOs.Zonas;
 using Domain.Enums;
 
@@ -17,8 +18,11 @@ public sealed record CargarResultadoPartidoDto(
     Guid? GanadorDeclaradoId = null,
     IReadOnlyList<SetPartidoInputDto>? Sets = null,
     [MaxLength(500)] string? Observacion = null,
-    Guid? ConcurrencyToken = null);
+    Guid? ConcurrencyToken = null,
+    bool ForzarResetLlave = false);
 
 public sealed record ResultadoPartidoCargadoDto(
     PartidoZonaDto Partido,
-    TablaZonaDto? TablaZona);
+    TablaZonaDto? TablaZona,
+    LlaveDetalleDto? LlaveActualizada = null,
+    IReadOnlyList<Guid>? PartidosReseteados = null);

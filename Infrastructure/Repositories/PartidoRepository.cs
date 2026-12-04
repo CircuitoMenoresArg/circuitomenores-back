@@ -32,7 +32,9 @@ public sealed class PartidoRepository(AppDbContext dbContext) : IPartidoReposito
                 .ThenInclude(par => par.Jugador2)
             .Include(p => p.EtapaSedeJornada!)
                 .ThenInclude(j => j.EtapaSede)
-            .Where(p => p.EtapaCategoria.EtapaId == etapaId && p.ZonaId != null);
+            .Where(p =>
+                p.EtapaCategoria.EtapaId == etapaId &&
+                (p.ZonaId != null || (p.InstanciaLlave != null && p.EtiquetaOrigen1 != "BYE" && p.EtiquetaOrigen2 != "BYE")));
 
         if (sedeId.HasValue)
         {
@@ -64,8 +66,9 @@ public sealed class PartidoRepository(AppDbContext dbContext) : IPartidoReposito
             .ToListAsync(ct);
     }
 
-    public async Task<IReadOnlyList<Partido>> GetTrackedPartidosZonaParaGrilladoAsync(
+    public async Task<IReadOnlyList<Partido>> GetTrackedPartidosParaGrilladoAsync(
         Guid etapaId,
+        TipoJornada tipoJornada,
         IReadOnlyList<Guid>? etapaCategoriaIds,
         IReadOnlyList<Guid> jornadaIds,
         CancellationToken ct = default)
@@ -75,7 +78,11 @@ public sealed class PartidoRepository(AppDbContext dbContext) : IPartidoReposito
             .Include(p => p.EtapaCategoria)
             .Include(p => p.EtapaSedeJornada!)
                 .ThenInclude(j => j.EtapaSede)
-            .Where(p => p.EtapaCategoria.EtapaId == etapaId && p.ZonaId != null);
+            .Where(p => p.EtapaCategoria.EtapaId == etapaId);
+
+        query = tipoJornada == TipoJornada.SabadoZonas
+            ? query.Where(p => p.ZonaId != null)
+            : query.Where(p => p.InstanciaLlave != null && p.EtiquetaOrigen1 != "BYE" && p.EtiquetaOrigen2 != "BYE");
 
         if (etapaCategoriaIds is { Count: > 0 })
         {

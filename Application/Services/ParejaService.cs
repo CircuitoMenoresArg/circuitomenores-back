@@ -1,5 +1,6 @@
 using Application.DTOs.Parejas;
 using Application.Exceptions;
+using Application.Interfaces.Caching;
 using Application.Interfaces.Persistence;
 using Domain.Entities;
 using Domain.Enums;
@@ -13,7 +14,8 @@ namespace Application.Services;
 public sealed class ParejaService(
     IParejaRepository parejaRepo,
     IEtapaRepository etapaRepo,
-    IJugadorRepository jugadorRepo)
+    IJugadorRepository jugadorRepo,
+    IPublicCacheService publicCache)
 {
     public async Task<IReadOnlyList<ParejaDto>> ListarPorEtapaAsync(
         Guid etapaId,
@@ -114,6 +116,7 @@ public sealed class ParejaService(
         var insc2 = new InscripcionJugadorEtapa(Guid.NewGuid(), etapa.Id, jugador2.Id, pareja.Id);
 
         await parejaRepo.AddConInscripcionesAsync(pareja, insc1, insc2, ct);
+        publicCache.InvalidarEtapa(etapaId);
 
         var creada = await parejaRepo.GetByIdConDetalleAsync(etapaId, pareja.Id, ct)
             ?? throw new NotFoundException("No se pudo recuperar la pareja recién inscripta.");
@@ -154,6 +157,7 @@ public sealed class ParejaService(
         }
 
         await parejaRepo.DeleteAsync(pareja, ct);
+        publicCache.InvalidarEtapa(etapaId);
     }
 
     private static ParejaDto MapearDto(Pareja p) => new(
