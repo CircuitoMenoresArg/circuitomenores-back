@@ -1,6 +1,7 @@
 using Application.Exceptions;
 using Application.Interfaces.Persistence;
 using Domain.Entities;
+using Domain.Enums;
 using Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -100,6 +101,58 @@ public sealed class ParejaRepository(AppDbContext dbContext) : IParejaRepository
         {
             await tx.RollbackAsync(ct);
             throw new ConflictException("Uno de los jugadores ya se encuentra inscripto en esta etapa.");
+        }
+    }
+
+    public async Task<bool> ParejaTienePartidosDisputadosAsync(Guid parejaId, CancellationToken ct = default)
+    {
+        return await dbContext.Partidos
+            .AsNoTracking()
+            .AnyAsync(p =>
+                (p.Pareja1Id == parejaId || p.Pareja2Id == parejaId) &&
+                p.Estado != EstadoPartido.Programado,
+                ct);
+    }
+
+    public async Task ReemplazarJugadorEnEtapaAsync(
+        Pareja pareja,
+        Guid etapaId,
+        Guid jugadorSalienteId,
+        Guid jugadorEntranteId,
+        Guid escuelitaEntranteId,
+        CancellationToken ct = default)
+    {
+        await using var tx = await dbContext.Database.BeginTransactionAsync(ct);
+        try
+        {
+            pareja.ReemplazarJugador(jugadorSalienteId, jugadorEntranteId, escuelitaEntranteId);
+
+            var inscripcionSaliente = await dbContext.InscripcionesJugadoresEtapa
+                .FirstOrDefaultAsync(
+                    i => i.EtapaId == etapaId &&
+                         i.JugadorId == jugadorSalienteId &&
+                         i.ParejaId == pareja.Id,
+                    ct);
+
+            if (inscripcionSaliente is not null)
+            {
+                dbContext.InscripcionesJugadoresEtapa.Remove(inscripcionSaliente);
+            }
+
+            var inscripcionEntrante = new InscripcionJugadorEtapa(
+                Guid.NewGuid(),
+                etapaId,
+                jugadorEntranteId,
+                pareja.Id);
+
+            await dbContext.InscripcionesJugadoresEtapa.AddAsync(inscripcionEntrante, ct);
+            await dbContext.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+        }
+        catch (DbUpdateException)
+        {
+            await tx.RollbackAsync(ct);
+            throw new ConflictException("El jugador entrante ya se encuentra inscripto en esta etapa.");
         }
     }
 

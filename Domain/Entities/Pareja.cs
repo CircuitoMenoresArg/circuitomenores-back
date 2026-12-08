@@ -93,5 +93,39 @@ public class Pareja : BaseEntity
         TouchConcurrencyToken();
     }
 
+    public void ReemplazarJugador(Guid jugadorSalienteId, Guid jugadorEntranteId, Guid escuelitaEntranteId)
+    {
+        DomainGuard.NotEmpty(jugadorSalienteId, "El jugador saliente es obligatorio.");
+        DomainGuard.NotEmpty(jugadorEntranteId, "El jugador entrante es obligatorio.");
+        DomainGuard.NotEmpty(escuelitaEntranteId, "La escuelita del jugador entrante es obligatoria.");
+
+        if (jugadorSalienteId == Jugador1Id)
+        {
+            if (jugadorEntranteId == Jugador2Id)
+            {
+                throw new DomainException("Los jugadores de una pareja deben ser distintos.");
+            }
+
+            Jugador1Id = jugadorEntranteId;
+            EscuelitaJugador1Id = escuelitaEntranteId;
+        }
+        else if (jugadorSalienteId == Jugador2Id)
+        {
+            if (jugadorEntranteId == Jugador1Id)
+            {
+                throw new DomainException("Los jugadores de una pareja deben ser distintos.");
+            }
+
+            Jugador2Id = jugadorEntranteId;
+            EscuelitaJugador2Id = escuelitaEntranteId;
+        }
+        else
+        {
+            throw new DomainException("El jugador saliente no pertenece a esta pareja.");
+        }
+
+        TouchConcurrencyToken();
+    }
+
     public void TouchConcurrencyToken() => ConcurrencyToken = Guid.NewGuid();
 }

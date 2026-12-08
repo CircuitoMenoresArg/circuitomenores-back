@@ -4,6 +4,7 @@ using Application.Interfaces.Realtime;
 using Domain.Enums;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.OpenApi.Models;
 
 namespace API.Extensions;
@@ -69,6 +70,13 @@ public static class ServiceCollectionExtensions
                     .RequireRole(AuthorizationPolicies.PlanilleroRole));
         });
 
+        services.Configure<ForwardedHeadersOptions>(options =>
+        {
+            options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+            options.KnownNetworks.Clear();
+            options.KnownProxies.Clear();
+        });
+
         services.AddRateLimiter(_ => { });
         services.ConfigureOptions<ConfigurePlanilleroRateLimiterOptions>();
 
@@ -79,8 +87,9 @@ public static class ServiceCollectionExtensions
         var corsOriginsFromEnv = (configuration["CORS_ALLOWED_ORIGINS"] ?? string.Empty)
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
-        var allowedOrigins = corsOriginsFromArray
-            .Concat(corsOriginsFromEnv)
+        var allowedOrigins = (corsOriginsFromEnv.Length > 0
+                ? corsOriginsFromEnv
+                : corsOriginsFromArray)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
 

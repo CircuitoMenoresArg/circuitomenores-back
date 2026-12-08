@@ -3,6 +3,7 @@ using Application.Exceptions;
 using Application.Interfaces.Persistence;
 using Application.Interfaces.Security;
 using Domain.Entities;
+using Domain.Exceptions;
 
 namespace Application.Services;
 
@@ -56,6 +57,35 @@ public sealed class UsuarioService(
 
         await usuarioRepo.SaveChangesAsync(ct);
         return MapearDto(usuario);
+    }
+
+    public async Task ResetearPasswordAsync(
+        Guid usuarioId,
+        ResetearPasswordUsuarioDto dto,
+        CancellationToken ct = default)
+    {
+        var usuario = await usuarioRepo.GetTrackedByIdAsync(usuarioId, ct)
+            ?? throw new NotFoundException($"No se encontró el usuario '{usuarioId}'.");
+
+        usuario.ActualizarPasswordHash(passwordHasher.Hash(dto.NuevoPassword));
+        await usuarioRepo.SaveChangesAsync(ct);
+    }
+
+    public async Task CambiarMiPasswordAsync(
+        Guid usuarioId,
+        CambiarMiPasswordDto dto,
+        CancellationToken ct = default)
+    {
+        var usuario = await usuarioRepo.GetTrackedByIdAsync(usuarioId, ct)
+            ?? throw new NotFoundException($"No se encontró el usuario '{usuarioId}'.");
+
+        if (!passwordHasher.Verify(usuario.PasswordHash, dto.PasswordActual))
+        {
+            throw new DomainException("La contraseña actual es incorrecta.");
+        }
+
+        usuario.ActualizarPasswordHash(passwordHasher.Hash(dto.NuevoPassword));
+        await usuarioRepo.SaveChangesAsync(ct);
     }
 
     private static UsuarioDto MapearDto(Usuario u) =>

@@ -69,9 +69,9 @@ public sealed class ResultadoPartidoService(
             throw new ForbiddenException("No tenés permiso para operar sobre partidos de otro complejo o etapa.");
         }
 
-        if (partido.InstanciaLlave.HasValue || !partido.ZonaId.HasValue || partido.Zona is null)
+        if (partido.EtapaCategoria.Etapa.Estado == EstadoEtapa.Finalizada)
         {
-            throw new ForbiddenException("El planillero no puede modificar partidos de llaves.");
+            throw new ConflictException("No se pueden modificar resultados cuando la etapa está finalizada.");
         }
 
         if (partido.EtapaSedeJornada.Cerrada)
@@ -79,23 +79,52 @@ public sealed class ResultadoPartidoService(
             throw new ForbiddenException("La jornada del complejo ya fue cerrada por el organizador.");
         }
 
+        if (partido.InstanciaLlave.HasValue && !partido.ZonaId.HasValue)
+        {
+            if (partido.EtapaSedeJornada.TipoJornada != TipoJornada.DomingoLlaves)
+            {
+                throw new ForbiddenException("El planillero solo puede cargar resultados de llaves en jornadas de domingo.");
+            }
+
+            if (partido.EtapaCategoria.Estado == EstadoEtapaCategoria.Finalizada)
+            {
+                throw new ConflictException("No se pueden modificar resultados de llaves cuando la categoría ya finalizó.");
+            }
+
+            var (resultadoLlave, nuevosSetsLlave) = await GuardarResultadoLlaveCoreAsync(
+                etapaId,
+                partido,
+                dto with { ForzarResetLlave = false },
+                ct);
+
+            var partidoLlaveDto = ZonaTablaHelper.MapearPartidoPlanilleroDto(partido, nuevosSetsLlave);
+            return new ResultadoPlanilleroCargadoDto(partidoLlaveDto, null, resultadoLlave.LlaveActualizada);
+        }
+
+        if (!partido.ZonaId.HasValue || partido.Zona is null)
+        {
+            throw new ForbiddenException("El planillero no puede modificar este partido.");
+        }
+
         if (partido.Zona.Cerrada)
         {
             throw new ForbiddenException("La zona ya fue cerrada por el organizador.");
         }
 
-        var (nuevosSets, tablaZonaDto, reResolvioLlave) = await GuardarResultadoZonaYRecalcularAsync(
+        if (partido.EtapaCategoria.Estado == EstadoEtapaCategoria.Finalizada)
+        {
+            throw new ConflictException("No se pueden modificar resultados de zona cuando la categoría ya finalizó.");
+        }
+
+        var (resultadoZona, nuevosSets) = ValidarMarcadorYToken(partido, dto);
+        var (tablaZonaDto, _) = await PersistirEstadoZonaYRecalcularAsync(
             etapaId,
             partido,
-            dto,
+            dto.Estado,
+            resultadoZona.GanadorId,
+            dto.Observacion,
+            nuevosSets,
             limpiarDesempateSiAplica: false,
-            ct);
-
-        publicCache.InvalidarCategoria(etapaId, partido.EtapaCategoriaId);
-        await torneoNotifier.NotificarActualizacionCategoriaAsync(
-            etapaId,
-            partido.EtapaCategoriaId,
-            reResolvioLlave ? "LlaveActualizada" : "ResultadoActualizado",
             ct);
 
         var partidoDto = ZonaTablaHelper.MapearPartidoPlanilleroDto(partido, nuevosSets);
@@ -118,7 +147,8 @@ public sealed class ResultadoPartidoService(
 
         if (partido.InstanciaLlave.HasValue && !partido.ZonaId.HasValue)
         {
-            return await GuardarResultadoLlaveYPropagarAsync(etapaId, partido, dto, ct);
+            var (resultadoLlave, _) = await GuardarResultadoLlaveCoreAsync(etapaId, partido, dto, ct);
+            return resultadoLlave;
         }
 
         if (partido.ZonaId.HasValue && partido.EtapaCategoria.Estado == EstadoEtapaCategoria.Finalizada)
@@ -126,21 +156,78 @@ public sealed class ResultadoPartidoService(
             throw new ConflictException("No se pueden modificar resultados de zona cuando la categoría ya finalizó.");
         }
 
-        var (nuevosSets, tablaZonaDto, reResolvioLlave) = await GuardarResultadoZonaYRecalcularAsync(
+        var (resultadoZona, nuevosSets) = ValidarMarcadorYToken(partido, dto);
+        var (tablaZonaDto, reResolvioLlave) = await PersistirEstadoZonaYRecalcularAsync(
             etapaId,
             partido,
-            dto,
+            dto.Estado,
+            resultadoZona.GanadorId,
+            dto.Observacion,
+            nuevosSets,
             limpiarDesempateSiAplica: true,
             ct);
 
-        publicCache.InvalidarCategoria(etapaId, partido.EtapaCategoriaId);
-        await torneoNotifier.NotificarActualizacionCategoriaAsync(
+        return await ConstruirResultadoZonaDtoAsync(etapaId, partido, nuevosSets, tablaZonaDto, reResolvioLlave, ct);
+    }
+
+    public async Task<ResultadoPartidoCargadoDto> DeshacerResultadoOrganizadorAsync(
+        Guid etapaId,
+        Guid partidoId,
+        Guid? concurrencyToken = null,
+        bool forzarResetLlave = false,
+        CancellationToken ct = default)
+    {
+        var partido = await partidoRepo.GetTrackedByIdEnEtapaAsync(etapaId, partidoId, ct)
+            ?? throw new NotFoundException($"No se encontró el partido '{partidoId}' en la etapa '{etapaId}'.");
+
+        if (partido.EtapaCategoria.Etapa.Estado == EstadoEtapa.Finalizada)
+        {
+            throw new ConflictException("No se pueden modificar resultados cuando la etapa está finalizada.");
+        }
+
+        if (concurrencyToken.HasValue && concurrencyToken.Value != partido.ConcurrencyToken)
+        {
+            throw new ConflictException("El partido fue modificado por otro usuario. Recargá e intentá nuevamente.");
+        }
+
+        if (partido.InstanciaLlave.HasValue && !partido.ZonaId.HasValue)
+        {
+            return await DeshacerResultadoLlaveAsync(etapaId, partido, forzarResetLlave, ct);
+        }
+
+        if (partido.EtapaCategoria.Estado == EstadoEtapaCategoria.Finalizada)
+        {
+            throw new ConflictException("No se pueden modificar resultados de zona cuando la categoría ya finalizó.");
+        }
+
+        if (partido.Estado == EstadoPartido.Programado)
+        {
+            throw new ConflictException("El partido no tiene ningún resultado cargado para deshacer.");
+        }
+
+        List<SetPartido> setsVacios = [];
+        var (tablaZonaDto, reResolvioLlave) = await PersistirEstadoZonaYRecalcularAsync(
             etapaId,
-            partido.EtapaCategoriaId,
-            reResolvioLlave ? "LlaveActualizada" : "ResultadoActualizado",
+            partido,
+            EstadoPartido.Programado,
+            ganadorId: null,
+            observacion: null,
+            setsVacios,
+            limpiarDesempateSiAplica: true,
             ct);
 
-        var partidoDto = ZonaTablaHelper.MapearPartidoZonaDto(partido, nuevosSets);
+        return await ConstruirResultadoZonaDtoAsync(etapaId, partido, setsVacios, tablaZonaDto, reResolvioLlave, ct);
+    }
+
+    private async Task<ResultadoPartidoCargadoDto> ConstruirResultadoZonaDtoAsync(
+        Guid etapaId,
+        Partido partido,
+        IReadOnlyList<SetPartido> setsActuales,
+        TablaZonaDto? tablaZonaDto,
+        bool reResolvioLlave,
+        CancellationToken ct)
+    {
+        var partidoDto = ZonaTablaHelper.MapearPartidoZonaDto(partido, setsActuales);
         LlaveDetalleDto? llaveActualizada = reResolvioLlave
             ? LlaveHelper.MapearLlaveDetalle(
                 await llaveRepo.GetEtapaCategoriaParaLlaveAsync(etapaId, partido.EtapaCategoriaId, tracking: false, ct)
@@ -150,22 +237,23 @@ public sealed class ResultadoPartidoService(
         return new ResultadoPartidoCargadoDto(partidoDto, tablaZonaDto, llaveActualizada);
     }
 
-    private async Task<(IReadOnlyList<SetPartido> NuevosSets, TablaZonaDto? TablaZona, bool ReResolvioLlave)> GuardarResultadoZonaYRecalcularAsync(
+    private async Task<(TablaZonaDto? TablaZona, bool ReResolvioLlave)> PersistirEstadoZonaYRecalcularAsync(
         Guid etapaId,
         Partido partido,
-        CargarResultadoPartidoDto dto,
+        EstadoPartido estado,
+        Guid? ganadorId,
+        string? observacion,
+        IReadOnlyList<SetPartido> nuevosSets,
         bool limpiarDesempateSiAplica,
         CancellationToken ct)
     {
-        var (resultado, nuevosSets) = ValidarMarcadorYToken(partido, dto);
-
         TablaZonaDto? tablaDto = null;
         var reResolvioLlave = false;
 
         await partidoRepo.EjecutarEnTransaccionAsync(async token =>
         {
             await partidoRepo.ReemplazarSetsAsync(partido, nuevosSets, token);
-            partido.RegistrarEstadoResultado(dto.Estado, resultado.GanadorId, dto.Observacion);
+            partido.RegistrarEstadoResultado(estado, ganadorId, observacion);
 
             var overrideSets = new Dictionary<Guid, IReadOnlyList<SetPartido>>
             {
@@ -214,10 +302,17 @@ public sealed class ResultadoPartidoService(
             await partidoRepo.SaveChangesConConcurrenciaAsync(token);
         }, ct);
 
-        return (nuevosSets, tablaDto, reResolvioLlave);
+        publicCache.InvalidarCategoria(etapaId, partido.EtapaCategoriaId);
+        await torneoNotifier.NotificarActualizacionCategoriaAsync(
+            etapaId,
+            partido.EtapaCategoriaId,
+            reResolvioLlave ? "LlaveActualizada" : "ResultadoActualizado",
+            ct);
+
+        return (tablaDto, reResolvioLlave);
     }
 
-    private async Task<ResultadoPartidoCargadoDto> GuardarResultadoLlaveYPropagarAsync(
+    private async Task<(ResultadoPartidoCargadoDto Dto, List<SetPartido> NuevosSets)> GuardarResultadoLlaveCoreAsync(
         Guid etapaId,
         Partido partido,
         CargarResultadoPartidoDto dto,
@@ -306,11 +401,89 @@ public sealed class ResultadoPartidoService(
         var partidoDto = ZonaTablaHelper.MapearPartidoZonaDto(partido, nuevosSets);
         var llaveDto = LlaveHelper.MapearLlaveDetalle(partido.EtapaCategoria, partidosLlave, overrideSets);
 
-        return new ResultadoPartidoCargadoDto(
+        var resultadoDto = new ResultadoPartidoCargadoDto(
             partidoDto,
             null,
             llaveDto,
             correccion.NodosReseteados);
+
+        return (resultadoDto, nuevosSets);
+    }
+
+    private async Task<ResultadoPartidoCargadoDto> DeshacerResultadoLlaveAsync(
+        Guid etapaId,
+        Partido partido,
+        bool forzarResetLlave,
+        CancellationToken ct)
+    {
+        if (LlaveHelper.EsBye(partido))
+        {
+            throw new DomainException("No se puede deshacer el resultado de un partido BYE.");
+        }
+
+        if (partido.Estado == EstadoPartido.Programado)
+        {
+            throw new ConflictException("El partido no tiene ningún resultado cargado para deshacer.");
+        }
+
+        var partidosLlave = await llaveRepo.GetTrackedPartidosLlaveAsync(partido.EtapaCategoriaId, ct);
+        var partidosPorId = partidosLlave.ToDictionary(p => p.Id);
+
+        if (partido.PartidoSiguienteId.HasValue &&
+            partidosPorId.TryGetValue(partido.PartidoSiguienteId.Value, out var siguienteInmediato) &&
+            siguienteInmediato.Estado != EstadoPartido.Programado &&
+            !forzarResetLlave)
+        {
+            throw new ConflictException(
+                "El partido siguiente en la llave ya tiene resultado cargado. Confirmá el recálculo forzado para resetear la ronda.");
+        }
+
+        var reseteados = new List<Guid>();
+        var overrideSets = new Dictionary<Guid, IReadOnlyList<SetPartido>>
+        {
+            [partido.Id] = []
+        };
+
+        await partidoRepo.EjecutarEnTransaccionAsync(async token =>
+        {
+            await partidoRepo.ReemplazarSetsAsync(partido, [], token);
+            partido.RegistrarEstadoResultado(EstadoPartido.Programado, null, null);
+
+            var siguienteId = partido.PartidoSiguienteId;
+            var slotSiguiente = partido.SlotSiguiente;
+
+            while (siguienteId.HasValue && slotSiguiente.HasValue &&
+                   partidosPorId.TryGetValue(siguienteId.Value, out var siguiente))
+            {
+                var pareja1 = slotSiguiente.Value == 1 ? null : siguiente.Pareja1Id;
+                var pareja2 = slotSiguiente.Value == 2 ? null : siguiente.Pareja2Id;
+                siguiente.AsignarParejas(pareja1, pareja2);
+
+                if (siguiente.Estado == EstadoPartido.Programado)
+                {
+                    break;
+                }
+
+                await partidoRepo.ReemplazarSetsAsync(siguiente, [], token);
+                siguiente.RegistrarEstadoResultado(EstadoPartido.Programado, null, null);
+                reseteados.Add(siguiente.Id);
+                overrideSets[siguiente.Id] = [];
+
+                siguienteId = siguiente.PartidoSiguienteId;
+                slotSiguiente = siguiente.SlotSiguiente;
+            }
+
+            partido.EtapaCategoria.ReabrirLlaves();
+            await partidoRepo.SaveChangesConConcurrenciaAsync(token);
+        }, ct);
+
+        publicCache.InvalidarCategoria(etapaId, partido.EtapaCategoriaId);
+        await torneoNotifier.NotificarActualizacionCategoriaAsync(etapaId, partido.EtapaCategoriaId, "LlaveActualizada", ct);
+
+        var partidoDto = ZonaTablaHelper.MapearPartidoZonaDto(partido, []);
+        var llaveDto = LlaveHelper.MapearLlaveDetalle(partido.EtapaCategoria, partidosLlave, overrideSets);
+
+        return new ResultadoPartidoCargadoDto(partidoDto, null, llaveDto, reseteados);
     }
 
     private (ResultadoMarcador Resultado, List<SetPartido> NuevosSets) ValidarMarcadorYToken(

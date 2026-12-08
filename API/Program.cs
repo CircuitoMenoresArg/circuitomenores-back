@@ -12,6 +12,12 @@ using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
+var port = Environment.GetEnvironmentVariable("PORT");
+if (int.TryParse(port, out var portNumber) && portNumber > 0)
+{
+    builder.WebHost.UseUrls($"http://*:{portNumber}");
+}
+
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddApiServices(builder.Configuration);
@@ -19,6 +25,7 @@ builder.Services.AddApiServices(builder.Configuration);
 var app = builder.Build();
 
 app.UseMiddleware<ExceptionMiddleware>();
+app.UseForwardedHeaders();
 
 if (app.Configuration.GetValue<bool>("Database:AutoMigrate"))
 {
@@ -42,12 +49,21 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapGet("/health", () => Results.Ok(new
+app.MapGet("/health", async (AppDbContext db, CancellationToken ct) =>
 {
-    status = "ok",
-    service = "circuitomenores-api",
-    timestamp = DateTimeOffset.UtcNow
-}));
+    var dbOk = await db.Database.CanConnectAsync(ct);
+    var payload = new
+    {
+        status = dbOk ? "ok" : "degraded",
+        database = dbOk ? "ok" : "unreachable",
+        service = "circuitomenores-api",
+        timestamp = DateTimeOffset.UtcNow
+    };
+
+    return dbOk
+        ? Results.Ok(payload)
+        : Results.Json(payload, statusCode: StatusCodes.Status503ServiceUnavailable);
+});
 
 app.MapControllers();
 app.MapHub<TorneoHub>("/hubs/torneo");

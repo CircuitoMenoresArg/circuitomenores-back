@@ -1,3 +1,4 @@
+using Application.DTOs.Llaves;
 using Application.DTOs.Zonas;
 
 namespace Application.DTOs.Planillero;
@@ -24,8 +25,10 @@ public sealed record PartidoPlanilleroDto(
     string? Observacion,
     bool PuedeEditar,
     Guid ConcurrencyToken,
-    IReadOnlyList<SetPartidoDto> Sets);
+    IReadOnlyList<SetPartidoDto> Sets,
+    string? InstanciaLlave = null);
 
 public sealed record ResultadoPlanilleroCargadoDto(
     PartidoPlanilleroDto Partido,
-    TablaZonaDto TablaZona);
+    TablaZonaDto? TablaZona,
+    LlaveDetalleDto? LlaveActualizada = null);

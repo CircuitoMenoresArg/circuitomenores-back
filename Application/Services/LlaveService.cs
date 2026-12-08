@@ -73,33 +73,7 @@ public sealed class LlaveService(
         }
 
         var promovidas = await llaveRepo.GetParejasPromovidasHaciaCategoriaAsync(ec.Id, tracking: false, ct);
-        var zonasClasificados = LlaveHelper.ConstruirZonasClasificados(ec, marcadorService, tablaZonaService);
-        var opciones = new OpcionesLlave(ec.Categoria.TipoFormato, dto.CuposPorZona, dto.SubirSiguiente);
-        var extras = LlaveHelper.ConstruirExtrasPromovidas(promovidas);
-
-        LlaveResult resuelta;
-        if (promovidas.Count == 0)
-        {
-            var nombres = zonasClasificados.Select(z => z.NombreZona).ToList();
-            var cantidades = zonasClasificados.Select(z => z.Filas.Count).ToList();
-            var plantilla = llavesService.GenerarPlantilla(nombres, cantidades, opciones);
-            resuelta = llavesService.ResolverEtiquetas(plantilla.Nodos, zonasClasificados);
-        }
-        else
-        {
-            var nombres = zonasClasificados.Select(z => z.NombreZona).Append("Promovidas").ToList();
-            var cantidades = zonasClasificados.Select(z => z.Filas.Count).Append(promovidas.Count).ToList();
-            var plantilla = llavesService.GenerarPlantilla(nombres, cantidades, opciones);
-            var nodosAjustados = plantilla.Nodos
-                .Select(n => n with
-                {
-                    Etiqueta1 = ReemplazarEtiquetaPromovida(n.Etiqueta1, promovidas.Count),
-                    Etiqueta2 = ReemplazarEtiquetaPromovida(n.Etiqueta2, promovidas.Count)
-                })
-                .ToList();
-
-            resuelta = llavesService.ResolverEtiquetas(nodosAjustados, zonasClasificados, extras);
-        }
+        var resuelta = ConstruirYResolverLlave(ec, promovidas, dto.CuposPorZona, dto.SubirSiguiente);
 
         var nuevos = LlaveHelper.CrearEntidadesDesdeNodos(ec.Id, resuelta.Nodos);
         ec.MarcarLlavesGeneradas();
@@ -267,26 +241,27 @@ public sealed class LlaveService(
             throw new ConflictException("No se puede promover una pareja cuando alguna de las llaves ya tiene resultados cargados.");
         }
 
-        var zonasOrigen = LlaveHelper.ConstruirZonasClasificados(origen, marcadorService, tablaZonaService);
-        var zonasDestino = LlaveHelper.ConstruirZonasClasificados(destino, marcadorService, tablaZonaService);
+        if (!origen.Zonas.Any(z => z.Parejas.Any(p => p.Id == pareja.Id)))
+        {
+            throw new DomainException("La pareja a promover no pertenece a las zonas de origen.");
+        }
 
-        var opcionesOrigen = new OpcionesLlave(origen.Categoria.TipoFormato, dto.CuposPorZonaOrigen, dto.SubirSiguiente);
-        var opcionesDestino = new OpcionesLlave(destino.Categoria.TipoFormato, dto.CuposPorZonaDestino, dto.SubirSiguiente);
-
-        var promo = llavesService.PromoverPareja(
-            pareja.Id,
-            origen.Categoria.TipoFormato,
-            zonasOrigen,
-            opcionesOrigen,
-            zonasDestino,
-            opcionesDestino,
-            anterioresOrigen.Count > 0 ? LlaveHelper.ConvertirANodos(anterioresOrigen) : null,
-            anterioresDestino.Count > 0 ? LlaveHelper.ConvertirANodos(anterioresDestino) : null);
-
-        var nuevosOrigen = LlaveHelper.CrearEntidadesDesdeNodos(origen.Id, promo.LlaveOrigen.Nodos);
-        var nuevosDestino = LlaveHelper.CrearEntidadesDesdeNodos(destino.Id, promo.LlaveDestino.Nodos);
+        var promovidasOrigen = await llaveRepo.GetParejasPromovidasHaciaCategoriaAsync(origen.Id, tracking: false, ct);
+        var promovidasPreviasDestino = await llaveRepo.GetParejasPromovidasHaciaCategoriaAsync(destino.Id, tracking: false, ct);
 
         pareja.PromoverALlave(destino.Id);
+
+        var promovidasDestino = promovidasPreviasDestino
+            .Where(p => p.Id != pareja.Id)
+            .Append(pareja)
+            .ToList();
+
+        var resueltaOrigen = ConstruirYResolverLlave(origen, promovidasOrigen, dto.CuposPorZonaOrigen, dto.SubirSiguiente);
+        var resueltaDestino = ConstruirYResolverLlave(destino, promovidasDestino, dto.CuposPorZonaDestino, dto.SubirSiguiente);
+
+        var nuevosOrigen = LlaveHelper.CrearEntidadesDesdeNodos(origen.Id, resueltaOrigen.Nodos);
+        var nuevosDestino = LlaveHelper.CrearEntidadesDesdeNodos(destino.Id, resueltaDestino.Nodos);
+
         origen.MarcarLlavesGeneradas();
         destino.MarcarLlavesGeneradas();
 
@@ -307,6 +282,38 @@ public sealed class LlaveService(
         var llaveDestinoDto = await ObtenerLlaveAsync(etapaId, destino.Id, ct);
 
         return new PromocionResultadoDto(pareja.Id, origen.Id, destino.Id, llaveOrigenDto, llaveDestinoDto);
+    }
+
+    private LlaveResult ConstruirYResolverLlave(
+        EtapaCategoria ec,
+        IReadOnlyList<Pareja> promovidas,
+        int? cuposPorZona,
+        bool subirSiguiente)
+    {
+        var zonasClasificados = LlaveHelper.ConstruirZonasClasificados(ec, marcadorService, tablaZonaService);
+        var opciones = new OpcionesLlave(ec.Categoria.TipoFormato, cuposPorZona, subirSiguiente);
+        var extras = LlaveHelper.ConstruirExtrasPromovidas(promovidas);
+
+        if (promovidas.Count == 0)
+        {
+            var nombres = zonasClasificados.Select(z => z.NombreZona).ToList();
+            var cantidades = zonasClasificados.Select(z => z.Filas.Count).ToList();
+            var plantilla = llavesService.GenerarPlantilla(nombres, cantidades, opciones);
+            return llavesService.ResolverEtiquetas(plantilla.Nodos, zonasClasificados);
+        }
+
+        var nombresConProm = zonasClasificados.Select(z => z.NombreZona).Append("Promovidas").ToList();
+        var cantidadesConProm = zonasClasificados.Select(z => z.Filas.Count).Append(promovidas.Count).ToList();
+        var plantillaConProm = llavesService.GenerarPlantilla(nombresConProm, cantidadesConProm, opciones);
+        var nodosAjustados = plantillaConProm.Nodos
+            .Select(n => n with
+            {
+                Etiqueta1 = ReemplazarEtiquetaPromovida(n.Etiqueta1, promovidas.Count),
+                Etiqueta2 = ReemplazarEtiquetaPromovida(n.Etiqueta2, promovidas.Count)
+            })
+            .ToList();
+
+        return llavesService.ResolverEtiquetas(nodosAjustados, zonasClasificados, extras);
     }
 
     private static string? ReemplazarEtiquetaPromovida(string? etiqueta, int totalPromovidas)

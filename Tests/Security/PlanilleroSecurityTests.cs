@@ -6,8 +6,10 @@ using Application.DTOs.Escuelitas;
 using Application.DTOs.Etapas;
 using Application.DTOs.Horarios;
 using Application.DTOs.Jugadores;
+using Application.DTOs.Llaves;
 using Application.DTOs.Parejas;
 using Application.DTOs.Partidos;
+using Application.DTOs.Planillero;
 using Application.DTOs.Sedes;
 using Application.DTOs.Usuarios;
 using Application.DTOs.Zonas;
@@ -295,6 +297,171 @@ public sealed class PlanilleroSecurityTests(CustomWebApplicationFactory factory)
             new CargarResultadoPartidoDto(EstadoPartido.Walkover, GanadorDeclaradoId: par2.Id)))
         {
             Assert.Equal(HttpStatusCode.Forbidden, respZonaCerrada.StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task Planillero_DomingoLlaves_DebePermitirCargarResultadosYPropagarSinForzarReset()
+    {
+        var sufijo = Guid.NewGuid().ToString("N")[..8];
+        var anio = Random.Shared.Next(2040, 2085);
+        var numEtapa = Random.Shared.Next(1, 900);
+        const string pass = "ProfeClave2026!";
+
+        var tokenAdmin = await LoginAsync(
+            CustomWebApplicationFactory.TestSuperAdminEmail,
+            CustomWebApplicationFactory.TestSuperAdminPassword);
+
+        var org = await PostAsync<UsuarioDto>("/api/usuarios", tokenAdmin, new CrearUsuarioDto(
+            "Org DomingoLlaves", $"orgdomll-{sufijo}@test.local", pass, RolUsuario.Profesor));
+        var esc = await PostAsync<EscuelitaDto>("/api/escuelitas", tokenAdmin, new GuardarEscuelitaDto(
+            $"Esc DomLlaves {sufijo}", "Avellaneda", org.Id));
+        var etapa = await PostAsync<EtapaDetalleDto>("/api/etapas", tokenAdmin, new CrearEtapaDto(
+            $"Etapa DomLlaves {sufijo}", anio, numEtapa, org.Id, 10000m, 15000m));
+        var tokenOrg = await LoginAsync($"orgdomll-{sufijo}@test.local", pass);
+
+        var sedeA = await PostAsync<SedeConPinDto>($"/api/etapas/{etapa.Id}/sedes", tokenOrg, new CrearSedeDto("Sede Dom A", "Dir A"));
+        var sedeB = await PostAsync<SedeConPinDto>($"/api/etapas/{etapa.Id}/sedes", tokenOrg, new CrearSedeDto("Sede Dom B", "Dir B"));
+
+        var fechaDomingo = new DateOnly(2026, 12, 14);
+        var jornadaDomingoA = await PostAsync<JornadaDto>($"/api/etapas/{etapa.Id}/sedes/{sedeA.Sede.Id}/jornadas", tokenOrg,
+            new GuardarJornadaDto(fechaDomingo, TipoJornada.DomingoLlaves, 4, new TimeOnly(9, 0), null, null));
+
+        await PatchStatusAsync($"/api/etapas/{etapa.Id}/estado", tokenOrg, new CambiarEstadoEtapaDto(EstadoEtapa.InscripcionAbierta), HttpStatusCode.OK);
+
+        var cat = etapa.Categorias.First(c => c.TipoFormato == "Competencia6Games");
+        var parejas = new List<ParejaDto>();
+        for (var i = 0; i < 4; i++)
+        {
+            var jA = await PostAsync<JugadorDto>("/api/jugadores", tokenOrg, new GuardarJugadorDto(
+                $"J{i}A", "Dom", $"81{i}{sufijo[..5]}", new DateOnly(2012, 1, 1 + i), esc.Id));
+            var jB = await PostAsync<JugadorDto>("/api/jugadores", tokenOrg, new GuardarJugadorDto(
+                $"J{i}B", "Dom", $"82{i}{sufijo[..5]}", new DateOnly(2012, 2, 1 + i), esc.Id));
+            parejas.Add(await PostAsync<ParejaDto>($"/api/etapas/{etapa.Id}/parejas", tokenOrg, new InscribirParejaDto(cat.Id, jA.Id, jB.Id)));
+        }
+
+        await PatchStatusAsync($"/api/etapas/{etapa.Id}/estado", tokenOrg, new CambiarEstadoEtapaDto(EstadoEtapa.InscripcionCerrada), HttpStatusCode.OK);
+        var zonas = await PostAsync<List<ZonaDetalleDto>>(
+            $"/api/etapas/{etapa.Id}/categorias/{cat.Id}/zonas/generar",
+            tokenOrg,
+            new GenerarZonasDto());
+
+        // Completar los partidos de zona para resolver clasificados en Semifinales
+        foreach (var p in zonas.SelectMany(z => z.Partidos))
+        {
+            await PutAsync<ResultadoPartidoCargadoDto>(
+                $"/api/etapas/{etapa.Id}/partidos/{p.Id}/resultado",
+                tokenOrg,
+                new CargarResultadoPartidoDto(
+                    EstadoPartido.Finalizado,
+                    Sets: [new SetPartidoInputDto(1, 6, 2), new SetPartidoInputDto(2, 6, 3)]));
+        }
+
+        var llave = await PostAsync<LlaveDetalleDto>(
+            $"/api/etapas/{etapa.Id}/categorias/{cat.Id}/llaves/generar",
+            tokenOrg,
+            new GenerarLlaveDto(CuposPorZona: 4));
+
+        var semi1 = llave.Partidos.First(p => p.InstanciaLlave == "Semifinal" && p.OrdenEnLlave == 1);
+        var semi2 = llave.Partidos.First(p => p.InstanciaLlave == "Semifinal" && p.OrdenEnLlave == 2);
+        var final = llave.Partidos.First(p => p.InstanciaLlave == "Final");
+
+        await PutAsync<PartidoHorarioDto>(
+            $"/api/etapas/{etapa.Id}/partidos/{semi1.Id}/horario",
+            tokenOrg,
+            new AsignarHorarioPartidoDto(jornadaDomingoA.Id, 1, new DateTimeOffset(fechaDomingo.ToDateTime(new TimeOnly(9, 0)), TimeSpan.FromHours(-3))));
+        await PutAsync<PartidoHorarioDto>(
+            $"/api/etapas/{etapa.Id}/partidos/{semi2.Id}/horario",
+            tokenOrg,
+            new AsignarHorarioPartidoDto(jornadaDomingoA.Id, 2, new DateTimeOffset(fechaDomingo.ToDateTime(new TimeOnly(9, 0)), TimeSpan.FromHours(-3))));
+        await PutAsync<PartidoHorarioDto>(
+            $"/api/etapas/{etapa.Id}/partidos/{final.Id}/horario",
+            tokenOrg,
+            new AsignarHorarioPartidoDto(jornadaDomingoA.Id, 1, new DateTimeOffset(fechaDomingo.ToDateTime(new TimeOnly(11, 0)), TimeSpan.FromHours(-3))));
+
+        var tokenSedeA = (await PostAnonimoAsync<PlanilleroLoginResponseDto>("/api/auth/planillero",
+            new PlanilleroLoginRequestDto(sedeA.Sede.Id, sedeA.PinPlanillero))).AccessToken;
+        var tokenSedeB = (await PostAnonimoAsync<PlanilleroLoginResponseDto>("/api/auth/planillero",
+            new PlanilleroLoginRequestDto(sedeB.Sede.Id, sedeB.PinPlanillero))).AccessToken;
+
+        // 1. El planillero Sede A ve las semifinales de domingo editables con InstanciaLlave
+        using (var respLista = await SendConTokenAsync(HttpMethod.Get, "/api/planillero/partidos", tokenSedeA))
+        {
+            Assert.Equal(HttpStatusCode.OK, respLista.StatusCode);
+            var lista = await respLista.Content.ReadFromJsonAsync<List<PartidoPlanilleroDto>>();
+            Assert.NotNull(lista);
+            var semi1Dto = Assert.Single(lista!, p => p.Id == semi1.Id);
+            Assert.True(semi1Dto.PuedeEditar);
+            Assert.Equal("Semifinal", semi1Dto.InstanciaLlave);
+        }
+
+        // 2. Planillero Sede B no puede tocar partidos de Sede A -> 403
+        using (var respSedeB = await SendConTokenAsync(
+            HttpMethod.Put,
+            $"/api/planillero/partidos/{semi1.Id}/resultado",
+            tokenSedeB,
+            new CargarResultadoPartidoDto(EstadoPartido.Finalizado, Sets: [new SetPartidoInputDto(1, 6, 1), new SetPartidoInputDto(2, 6, 2)])))
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, respSedeB.StatusCode);
+        }
+
+        // 3. Planillero Sede A carga Semifinal 1 y propaga ganador a la Final -> 200 OK
+        using (var respSemi1 = await SendConTokenAsync(
+            HttpMethod.Put,
+            $"/api/planillero/partidos/{semi1.Id}/resultado",
+            tokenSedeA,
+            new CargarResultadoPartidoDto(EstadoPartido.Finalizado, Sets: [new SetPartidoInputDto(1, 6, 1), new SetPartidoInputDto(2, 6, 2)])))
+        {
+            Assert.Equal(HttpStatusCode.OK, respSemi1.StatusCode);
+            var payload = await respSemi1.Content.ReadFromJsonAsync<ResultadoPlanilleroCargadoDto>();
+            Assert.NotNull(payload);
+            Assert.Null(payload!.TablaZona);
+            Assert.NotNull(payload.LlaveActualizada);
+            var finalActualizada = payload.LlaveActualizada!.Partidos.First(p => p.Id == final.Id);
+            Assert.Equal(semi1.Pareja1Id, finalActualizada.Pareja1Id);
+        }
+
+        // 4. Al cerrar la jornada de domingo, Planillero recibe 403 Forbidden
+        await PostAsync<JornadaDto>($"/api/etapas/{etapa.Id}/sedes/{sedeA.Sede.Id}/jornadas/{jornadaDomingoA.Id}/cerrar", tokenOrg, new { });
+        using (var respCerrada = await SendConTokenAsync(
+            HttpMethod.Put,
+            $"/api/planillero/partidos/{semi2.Id}/resultado",
+            tokenSedeA,
+            new CargarResultadoPartidoDto(EstadoPartido.Finalizado, Sets: [new SetPartidoInputDto(1, 6, 3), new SetPartidoInputDto(2, 6, 4)])))
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, respCerrada.StatusCode);
+        }
+
+        // Reabrir jornada, completar Semifinal 2 y Final -> categoría Finalizada -> Planillero recibe 409
+        await PostAsync<JornadaDto>($"/api/etapas/{etapa.Id}/sedes/{sedeA.Sede.Id}/jornadas/{jornadaDomingoA.Id}/reabrir", tokenOrg, new { });
+        using (var respSemi2 = await SendConTokenAsync(
+            HttpMethod.Put,
+            $"/api/planillero/partidos/{semi2.Id}/resultado",
+            tokenSedeA,
+            new CargarResultadoPartidoDto(EstadoPartido.Finalizado, Sets: [new SetPartidoInputDto(1, 6, 3), new SetPartidoInputDto(2, 6, 4)])))
+        {
+            Assert.Equal(HttpStatusCode.OK, respSemi2.StatusCode);
+        }
+
+        using (var respFinal = await SendConTokenAsync(
+            HttpMethod.Put,
+            $"/api/planillero/partidos/{final.Id}/resultado",
+            tokenSedeA,
+            new CargarResultadoPartidoDto(EstadoPartido.Finalizado, Sets: [new SetPartidoInputDto(1, 6, 2), new SetPartidoInputDto(2, 6, 2)])))
+        {
+            Assert.Equal(HttpStatusCode.OK, respFinal.StatusCode);
+        }
+
+        using (var respFinalizada = await SendConTokenAsync(
+            HttpMethod.Put,
+            $"/api/planillero/partidos/{semi1.Id}/resultado",
+            tokenSedeA,
+            new CargarResultadoPartidoDto(
+                EstadoPartido.Finalizado,
+                Sets: [new SetPartidoInputDto(1, 1, 6), new SetPartidoInputDto(2, 2, 6)],
+                ForzarResetLlave: true)))
+        {
+            Assert.Equal(HttpStatusCode.Conflict, respFinalizada.StatusCode);
         }
     }
 
