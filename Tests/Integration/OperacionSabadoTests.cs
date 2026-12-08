@@ -253,7 +253,8 @@ public sealed class OperacionSabadoTests(CustomWebApplicationFactory factory)
                 ],
                 Observacion: "Molestia física"));
         Assert.Equal("Retiro", resP3.Partido.Estado);
-        Assert.True(resP3.TablaZona.ZonaCompleta);
+        Assert.NotNull(resP3.TablaZona);
+        Assert.True(resP3.TablaZona!.ZonaCompleta);
 
         // 8. Organizador corrige Partido 1 de 3 sets a 2 sets (verifica reemplazo seguro del índice único NumeroSet)
         var resCorreccion = await PutAsync<ResultadoPartidoCargadoDto>(

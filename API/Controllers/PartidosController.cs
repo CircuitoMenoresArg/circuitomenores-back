@@ -20,4 +20,21 @@ public sealed class PartidosController(ResultadoPartidoService resultadoService)
     {
         return Ok(await resultadoService.CargarResultadoOrganizadorAsync(etapaId, partidoId, dto, ct));
     }
+
+    [HttpDelete("{partidoId:guid}/resultado")]
+    [Authorize(Policy = AuthorizationPolicies.OrganizadorDeEtapa)]
+    public async Task<ActionResult<ResultadoPartidoCargadoDto>> DeshacerResultado(
+        Guid etapaId,
+        Guid partidoId,
+        [FromQuery] Guid? concurrencyToken = null,
+        [FromQuery] bool forzarResetLlave = false,
+        CancellationToken ct = default)
+    {
+        return Ok(await resultadoService.DeshacerResultadoOrganizadorAsync(
+            etapaId,
+            partidoId,
+            concurrencyToken,
+            forzarResetLlave,
+            ct));
+    }
 }

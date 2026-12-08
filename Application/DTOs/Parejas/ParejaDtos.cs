@@ -25,3 +25,7 @@ public sealed record InscribirParejaDto(
     [Required] Guid EtapaCategoriaId,
     [Required] Guid Jugador1Id,
     [Required] Guid Jugador2Id);
+
+public sealed record ReemplazarJugadorParejaDto(
+    [Required] Guid JugadorSalienteId,
+    [Required] Guid JugadorEntranteId);

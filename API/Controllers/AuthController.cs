@@ -1,8 +1,10 @@
 using System.Security.Claims;
 using API.Security;
 using Application.DTOs.Auth;
+using Application.DTOs.Usuarios;
 using Application.Exceptions;
 using Application.Interfaces.Security;
+using Application.Services;
 using Application.UseCases.Auth;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -16,7 +18,8 @@ public sealed class AuthController(
     LoginUseCase loginUseCase,
     PlanilleroLoginUseCase planilleroLoginUseCase,
     GetCurrentUserUseCase getCurrentUserUseCase,
-    IEtapaOwnershipChecker etapaOwnershipChecker) : ControllerBase
+    IEtapaOwnershipChecker etapaOwnershipChecker,
+    UsuarioService usuarioService) : ControllerBase
 {
     [HttpPost("login")]
     [AllowAnonymous]
@@ -71,6 +74,20 @@ public sealed class AuthController(
 
         var usuario = await getCurrentUserUseCase.ExecuteAsync(userId, ct);
         return Ok(usuario);
+    }
+
+    [HttpPatch("password")]
+    [Authorize(Policy = AuthorizationPolicies.ProfesorOrSuperAdmin)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> CambiarMiPassword(
+        [FromBody] CambiarMiPasswordDto dto,
+        CancellationToken ct)
+    {
+        await usuarioService.CambiarMiPasswordAsync(User.GetUserId(), dto, ct);
+        return NoContent();
     }
 
     [HttpGet("verificar-superadmin")]

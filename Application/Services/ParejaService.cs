@@ -160,6 +160,67 @@ public sealed class ParejaService(
         publicCache.InvalidarEtapa(etapaId);
     }
 
+    public async Task<ParejaDto> ReemplazarJugadorAsync(
+        Guid etapaId,
+        Guid parejaId,
+        ReemplazarJugadorParejaDto dto,
+        CancellationToken ct = default)
+    {
+        var etapa = await etapaRepo.GetByIdDetalleAsync(etapaId, ct)
+            ?? throw new NotFoundException($"No se encontró la etapa '{etapaId}'.");
+
+        if (etapa.Estado == EstadoEtapa.Finalizada)
+        {
+            throw new ConflictException("No se puede modificar una pareja cuando la etapa está finalizada.");
+        }
+
+        var pareja = await parejaRepo.GetTrackedByIdAsync(etapaId, parejaId, ct)
+            ?? throw new NotFoundException($"No se encontró la pareja '{parejaId}' en la etapa.");
+
+        if (pareja.EtapaCategoria.Estado == EstadoEtapaCategoria.Finalizada)
+        {
+            throw new ConflictException("No se puede modificar una pareja cuando la categoría ya finalizó.");
+        }
+
+        if (dto.JugadorSalienteId != pareja.Jugador1Id && dto.JugadorSalienteId != pareja.Jugador2Id)
+        {
+            throw new DomainException("El jugador saliente no pertenece a la pareja indicada.");
+        }
+
+        if (dto.JugadorSalienteId == dto.JugadorEntranteId)
+        {
+            throw new DomainException("El jugador entrante debe ser distinto al jugador saliente.");
+        }
+
+        if (await parejaRepo.ParejaTienePartidosDisputadosAsync(pareja.Id, ct))
+        {
+            throw new ConflictException("No se puede reemplazar un jugador porque la pareja ya disputó al menos un partido.");
+        }
+
+        var jugadorEntrante = await jugadorRepo.GetByIdAsync(dto.JugadorEntranteId, ct)
+            ?? throw new NotFoundException($"No se encontró el jugador '{dto.JugadorEntranteId}'.");
+
+        if (await parejaRepo.TieneJugadorInscriptoEnEtapaAsync(etapaId, jugadorEntrante.Id, ct))
+        {
+            throw new ConflictException($"El jugador '{jugadorEntrante.Nombre} {jugadorEntrante.Apellido}' ya está inscripto en esta etapa.");
+        }
+
+        await parejaRepo.ReemplazarJugadorEnEtapaAsync(
+            pareja,
+            etapaId,
+            dto.JugadorSalienteId,
+            jugadorEntrante.Id,
+            jugadorEntrante.EscuelitaId,
+            ct);
+
+        publicCache.InvalidarEtapa(etapaId);
+
+        var actualizada = await parejaRepo.GetByIdConDetalleAsync(etapaId, pareja.Id, ct)
+            ?? throw new NotFoundException("No se pudo recuperar la pareja actualizada.");
+
+        return MapearDto(actualizada);
+    }
+
     private static ParejaDto MapearDto(Pareja p) => new(
         p.Id,
         p.EtapaCategoriaId,

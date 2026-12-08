@@ -18,5 +18,13 @@ public interface IParejaRepository
         InscripcionJugadorEtapa insc1,
         InscripcionJugadorEtapa insc2,
         CancellationToken ct = default);
+    Task<bool> ParejaTienePartidosDisputadosAsync(Guid parejaId, CancellationToken ct = default);
+    Task ReemplazarJugadorEnEtapaAsync(
+        Pareja pareja,
+        Guid etapaId,
+        Guid jugadorSalienteId,
+        Guid jugadorEntranteId,
+        Guid escuelitaEntranteId,
+        CancellationToken ct = default);
     Task DeleteAsync(Pareja pareja, CancellationToken ct = default);
 }

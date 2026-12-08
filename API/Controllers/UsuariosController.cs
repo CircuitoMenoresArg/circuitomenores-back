@@ -34,4 +34,14 @@ public sealed class UsuariosController(UsuarioService usuarioService) : Controll
     {
         return Ok(await usuarioService.CambiarEstadoAsync(usuarioId, dto, ct));
     }
+
+    [HttpPatch("{usuarioId:guid}/password")]
+    public async Task<IActionResult> ResetearPassword(
+        Guid usuarioId,
+        [FromBody] ResetearPasswordUsuarioDto dto,
+        CancellationToken ct)
+    {
+        await usuarioService.ResetearPasswordAsync(usuarioId, dto, ct);
+        return NoContent();
+    }
 }

@@ -207,14 +207,25 @@ internal static class ZonaTablaHelper
         Partido p,
         IReadOnlyList<SetPartido>? setsOverride = null)
     {
-        var puedeEditar = !p.InstanciaLlave.HasValue
+        var esZonaEditable = !p.InstanciaLlave.HasValue
             && p.ZonaId.HasValue
             && p.Zona is not null
             && !p.Zona.Cerrada
+            && p.EtapaCategoria.Estado != EstadoEtapaCategoria.Finalizada;
+
+        var esLlaveDomingoEditable = p.InstanciaLlave.HasValue
+            && !p.ZonaId.HasValue
             && p.EtapaSedeJornada is not null
+            && p.EtapaSedeJornada.TipoJornada == TipoJornada.DomingoLlaves
+            && !LlaveHelper.EsBye(p)
+            && p.EtapaCategoria.Estado != EstadoEtapaCategoria.Finalizada;
+
+        var puedeEditar = p.EtapaSedeJornada is not null
             && !p.EtapaSedeJornada.Cerrada
+            && p.EtapaCategoria.Etapa?.Estado != EstadoEtapa.Finalizada
             && p.Pareja1Id.HasValue
-            && p.Pareja2Id.HasValue;
+            && p.Pareja2Id.HasValue
+            && (esZonaEditable || esLlaveDomingoEditable);
 
         var sets = (setsOverride ?? p.Sets)
             .OrderBy(s => s.NumeroSet)
@@ -249,7 +260,8 @@ internal static class ZonaTablaHelper
             p.Observacion,
             puedeEditar,
             p.ConcurrencyToken,
-            sets);
+            sets,
+            p.InstanciaLlave?.ToString());
     }
 
     public static string FormatearNombrePareja(Pareja p) =>

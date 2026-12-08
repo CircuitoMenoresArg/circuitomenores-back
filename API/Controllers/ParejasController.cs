@@ -47,4 +47,15 @@ public sealed class ParejasController(ParejaService parejaService) : ControllerB
         await parejaService.EliminarAsync(etapaId, parejaId, User.GetUserId(), User.IsSuperAdmin(), ct);
         return NoContent();
     }
+
+    [HttpPatch("{parejaId:guid}/reemplazar-jugador")]
+    [Authorize(Policy = AuthorizationPolicies.OrganizadorDeEtapa)]
+    public async Task<ActionResult<ParejaDto>> ReemplazarJugador(
+        Guid etapaId,
+        Guid parejaId,
+        [FromBody] ReemplazarJugadorParejaDto dto,
+        CancellationToken ct)
+    {
+        return Ok(await parejaService.ReemplazarJugadorAsync(etapaId, parejaId, dto, ct));
+    }
 }

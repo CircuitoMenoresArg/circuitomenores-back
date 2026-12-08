@@ -40,10 +40,10 @@ public class PagoEscuelita : BaseEntity
 
         Monto = monto;
         MetodoPago = metodoPago;
-        FechaPago = fechaPago;
+        FechaPago = fechaPago.ToUniversalTime();
         RegistradoPorUsuarioId = DomainGuard.NotEmpty(registradoPorUsuarioId, "El usuario que registra el pago es obligatorio.");
         Observacion = DomainGuard.OptionalText(observacion, 500, "observación");
-        CreatedAtUtc = createdAtUtc ?? DateTimeOffset.UtcNow;
+        CreatedAtUtc = (createdAtUtc ?? DateTimeOffset.UtcNow).ToUniversalTime();
     }
 
     public Guid EtapaId { get; private set; }

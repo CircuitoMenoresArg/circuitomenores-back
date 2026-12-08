@@ -36,7 +36,7 @@ El **Circuito de Menores de Pádel** nuclea torneos juveniles organizados en 4 o
 | **`SuperAdmin`** *(Desarrollador / Dueño del sistema)* | Crea etapas del circuito, asigna al organizador de turno (`Etapa.OrganizadorId`), habilita la publicación pública de la etapa (`Publicada`) una vez abonado el servicio y puede administrar el catálogo base. |
 | **`Profesor`** *(Responsable de Escuelita)* | Ve información temprana de su etapa/escuelita, inscribe a sus alumnos (en pareja propia o mixta con otra escuelita), visualiza el rendimiento de **la pareja completa** en la que juega su alumno y consulta el estado de cuenta (total, pagado y saldo pendiente) de su escuelita. |
 | **`Organizador`** *(Rol dinámico asignado por etapa vía `Etapa.OrganizadorId`)* | Es un usuario `Profesor` (o designado) con permisos de administración **exclusivamente sobre las etapas donde figura como `OrganizadorId`**. Configura sedes, jornadas (Sábado/Domingo), canchas, horarios y breaks; configura precios por categoría; cierra inscripciones; arma/edita zonas y llaves; promueve parejas de categoría el domingo; corrige resultados si hace falta; y registra los pagos de las escuelitas. |
-| **`Planillero`** *(Acceso sin usuario/contraseña: Link/QR + PIN de sede)* | Accede mediante el identificador de `EtapaSede` (QR/URL) + código PIN numérico de esa sede. Ve únicamente los partidos asignados a su sede/complejo y carga resultados digitales mientras la jornada/zona esté **abierta**. **Al cerrarse el sábado/zona, no puede editar ni tocar partidos de llaves ni zonas cerradas.** |
+| **`Planillero`** *(Acceso sin usuario/contraseña: Link/QR + PIN de sede)* | Accede mediante el identificador de `EtapaSede` (QR/URL) + código PIN numérico de esa sede. Ve únicamente los partidos asignados a su sede/complejo y carga resultados digitales tanto en zonas abiertas (Sábado) como en partidos de llaves en jornadas de domingo abiertas (`DomingoLlaves`) mientras la categoría no esté finalizada ni sea un BYE. **Al cerrarse la jornada/zona/categoría, o si la modificación requiere recálculo forzado de rondas posteriores (`ForzarResetLlave`), solo el organizador puede corregirlo.** |
 | **`Público General`** *(Padres, jugadores y público)* | Solo lectura, sin autenticación, habilitado únicamente cuando la etapa está marcada como `Publicada`. Puede buscar por jugador, escuelita o categoría para ver zonas, sedes, horarios, partidos y llaves en vivo. |
 
 **Reglas estrictas de autorización:**
@@ -187,9 +187,9 @@ Ajustes consolidados respecto al diagrama ER inicial:
 - El login del planillero debe recibir `(EtapaSedeId, Pin)` y emitir un token/sesión acotada **únicamente** a esa `EtapaSedeId` y esa `EtapaId` con expiración corta (ej. duración del fin de semana / jornada).
 - Aplicar **Rate Limiting** al endpoint de validación de PIN para frenar ataques de fuerza bruta sobre PINs numéricos.
 - En cada escritura de resultado de un planillero, validar en servidor:
-  1. Que el `Partido` pertenezca a una jornada de **su** `EtapaSedeId`.
-  2. Que la `EtapaSedeJornada` y la `Zona` estén abiertas (`Cerrada == false`).
-  3. Que los partidos de llave del domingo no puedan ser modificados una vez cerrada la etapa/jornada correspondiente.
+  1. Que el `Partido` pertenezca a una jornada de **su** `EtapaSedeId` y que la `EtapaSedeJornada` esté abierta (`Cerrada == false`).
+  2. Si es partido de zona: que la `Zona` esté abierta (`Cerrada == false`) y la categoría/etapa no estén finalizadas.
+  3. Si es partido de llave: que la jornada sea `TipoJornada.DomingoLlaves`, el partido no sea `BYE`, la categoría no esté `Finalizada`, y nunca pueda disparar recálculo forzado (`ForzarResetLlave` se ignora/rechaza si la ronda siguiente ya tiene resultado).
 
 ### 7.4. Integridad de datos, Transacciones y Manejo de Errores
 - Toda actualización de resultado que dispare recálculo de tabla de posiciones y/o actualización de llave debe ejecutarse dentro de una **transacción de base de datos** (y con control de concurrencia optimista / `RowVersion` o `xmin` en Postgres si dos personas editan al mismo tiempo).

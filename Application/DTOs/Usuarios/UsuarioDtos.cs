@@ -18,3 +18,10 @@ public sealed record CrearUsuarioDto(
     RolUsuario Rol = RolUsuario.Profesor);
 
 public sealed record CambiarEstadoUsuarioDto(bool Activo);
+
+public sealed record ResetearPasswordUsuarioDto(
+    [Required] [MinLength(8)] [MaxLength(200)] string NuevoPassword);
+
+public sealed record CambiarMiPasswordDto(
+    [Required] [MinLength(1)] [MaxLength(200)] string PasswordActual,
+    [Required] [MinLength(8)] [MaxLength(200)] string NuevoPassword);
