@@ -15,9 +15,10 @@ public sealed class JugadoresController(JugadorService jugadorService) : Control
     public async Task<ActionResult<IReadOnlyList<JugadorDto>>> Listar(
         [FromQuery] Guid? escuelitaId,
         [FromQuery] string? buscar,
+        [FromQuery] Guid? categoriaId,
         CancellationToken ct)
     {
-        var res = await jugadorService.ListarAsync(User.GetUserId(), User.IsSuperAdmin(), escuelitaId, buscar, ct);
+        var res = await jugadorService.ListarAsync(User.GetUserId(), User.IsSuperAdmin(), escuelitaId, buscar, categoriaId, ct);
         return Ok(res);
     }
 

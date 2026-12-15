@@ -8,4 +8,5 @@ namespace Application.Interfaces.Persistence;
 public interface ICategoriaRepository
 {
     Task<IReadOnlyList<Categoria>> GetAllOrderedAsync(CancellationToken ct = default);
+    Task<bool> ExistsAsync(Guid id, CancellationToken ct = default);
 }

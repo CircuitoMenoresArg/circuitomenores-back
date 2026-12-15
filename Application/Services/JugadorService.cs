@@ -2,6 +2,7 @@ using Application.DTOs.Jugadores;
 using Application.Exceptions;
 using Application.Interfaces.Persistence;
 using Domain.Entities;
+using Domain.Exceptions;
 
 namespace Application.Services;
 
@@ -10,16 +11,18 @@ namespace Application.Services;
 /// </summary>
 public sealed class JugadorService(
     IJugadorRepository jugadorRepo,
-    IEscuelitaRepository escuelitaRepo)
+    IEscuelitaRepository escuelitaRepo,
+    ICategoriaRepository categoriaRepo)
 {
     public async Task<IReadOnlyList<JugadorDto>> ListarAsync(
         Guid userId,
         bool esSuperAdmin,
         Guid? escuelitaId = null,
         string? buscar = null,
+        Guid? categoriaId = null,
         CancellationToken ct = default)
     {
-        var jugadores = await jugadorRepo.GetAllAsync(escuelitaId, buscar, ct);
+        var jugadores = await jugadorRepo.GetAllAsync(escuelitaId, buscar, categoriaId, ct);
         return jugadores
             .OrderBy(j => j.Apellido, StringComparer.OrdinalIgnoreCase)
             .ThenBy(j => j.Nombre, StringComparer.OrdinalIgnoreCase)
@@ -47,13 +50,16 @@ public sealed class JugadorService(
             throw new ConflictException($"Ya existe un jugador registrado con el DNI '{dniNormalizado}'.");
         }
 
+        await ValidarCategoriaHabitualAsync(dto.CategoriaHabitualId, ct);
+
         var jugador = new Jugador(
             Guid.NewGuid(),
             dto.Nombre,
             dto.Apellido,
             dto.EscuelitaId,
             dniNormalizado,
-            dto.FechaNacimiento);
+            dto.FechaNacimiento,
+            dto.CategoriaHabitualId);
 
         await jugadorRepo.AddAsync(jugador, ct);
 
@@ -93,11 +99,37 @@ public sealed class JugadorService(
             throw new ConflictException($"Ya existe otro jugador registrado con el DNI '{dniNormalizado}'.");
         }
 
-        jugador.Actualizar(dto.Nombre, dto.Apellido, dniNormalizado, dto.FechaNacimiento, dto.EscuelitaId);
+        await ValidarCategoriaHabitualAsync(dto.CategoriaHabitualId, ct);
+
+        jugador.Actualizar(
+            dto.Nombre,
+            dto.Apellido,
+            dniNormalizado,
+            dto.FechaNacimiento,
+            dto.EscuelitaId,
+            dto.CategoriaHabitualId);
         await jugadorRepo.SaveChangesAsync(ct);
 
         var actualizado = await jugadorRepo.GetByIdAsync(jugadorId, ct)!;
         return MapearDto(actualizado!, puedeVerPrivados: true);
+    }
+
+    private async Task ValidarCategoriaHabitualAsync(Guid? categoriaHabitualId, CancellationToken ct)
+    {
+        if (!categoriaHabitualId.HasValue)
+        {
+            return;
+        }
+
+        if (categoriaHabitualId.Value == Guid.Empty)
+        {
+            throw new DomainException("La categoría habitual indicada no es válida.");
+        }
+
+        if (!await categoriaRepo.ExistsAsync(categoriaHabitualId.Value, ct))
+        {
+            throw new NotFoundException($"No se encontró la categoría '{categoriaHabitualId.Value}'.");
+        }
     }
 
     private static JugadorDto MapearDto(Jugador j, bool puedeVerPrivados) => new(
@@ -107,5 +139,7 @@ public sealed class JugadorService(
         puedeVerPrivados ? j.Dni : null,
         puedeVerPrivados ? j.FechaNacimiento : null,
         j.EscuelitaId,
-        j.Escuelita?.Nombre ?? string.Empty);
+        j.Escuelita?.Nombre ?? string.Empty,
+        j.CategoriaHabitualId,
+        j.CategoriaHabitual?.Nombre);
 }

@@ -345,6 +345,9 @@ namespace Infrastructure.Data.Migrations
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)");
 
+                    b.Property<Guid?>("CategoriaHabitualId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Dni")
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
@@ -361,6 +364,8 @@ namespace Infrastructure.Data.Migrations
                         .HasColumnType("character varying(80)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CategoriaHabitualId");
 
                     b.HasIndex("Dni")
                         .IsUnique()
@@ -774,11 +779,18 @@ namespace Infrastructure.Data.Migrations
 
             modelBuilder.Entity("Domain.Entities.Jugador", b =>
                 {
+                    b.HasOne("Domain.Entities.Categoria", "CategoriaHabitual")
+                        .WithMany()
+                        .HasForeignKey("CategoriaHabitualId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Domain.Entities.Escuelita", "Escuelita")
                         .WithMany("Jugadores")
                         .HasForeignKey("EscuelitaId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("CategoriaHabitual");
 
                     b.Navigation("Escuelita");
                 });
