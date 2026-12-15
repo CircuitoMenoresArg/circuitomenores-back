@@ -40,6 +40,8 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
                 ["Jwt:PlanilleroExpirationMinutes"] = "720",
                 ["RateLimiting:PlanilleroPin:PermitLimit"] = "100",
                 ["RateLimiting:PlanilleroPin:WindowSeconds"] = "60",
+                ["RateLimiting:AuthLogin:PermitLimit"] = "1000",
+                ["RateLimiting:AuthLogin:WindowSeconds"] = "60",
                 ["Seed:SuperAdmin:Nombre"] = "SuperAdmin Test",
                 ["Seed:SuperAdmin:Email"] = TestSuperAdminEmail,
                 ["Seed:SuperAdmin:Password"] = TestSuperAdminPassword

@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using API.Realtime;
 using API.Security;
 using Application.Interfaces.Realtime;
@@ -5,6 +6,7 @@ using Domain.Enums;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.OpenApi.Models;
 
 namespace API.Extensions;
@@ -79,6 +81,25 @@ public static class ServiceCollectionExtensions
 
         services.AddRateLimiter(_ => { });
         services.ConfigureOptions<ConfigurePlanilleroRateLimiterOptions>();
+
+        services.AddResponseCompression(options =>
+        {
+            options.EnableForHttps = true;
+            options.Providers.Add<BrotliCompressionProvider>();
+            options.Providers.Add<GzipCompressionProvider>();
+            options.MimeTypes = ResponseCompressionDefaults.MimeTypes
+                .Concat(["application/problem+json"]);
+        });
+
+        services.Configure<BrotliCompressionProviderOptions>(options =>
+        {
+            options.Level = CompressionLevel.Fastest;
+        });
+
+        services.Configure<GzipCompressionProviderOptions>(options =>
+        {
+            options.Level = CompressionLevel.Fastest;
+        });
 
         var corsOriginsFromArray = configuration
             .GetSection("Cors:AllowedOrigins")

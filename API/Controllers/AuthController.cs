@@ -19,18 +19,33 @@ public sealed class AuthController(
     PlanilleroLoginUseCase planilleroLoginUseCase,
     GetCurrentUserUseCase getCurrentUserUseCase,
     IEtapaOwnershipChecker etapaOwnershipChecker,
-    UsuarioService usuarioService) : ControllerBase
+    UsuarioService usuarioService,
+    ILogger<AuthController> logger) : ControllerBase
 {
     [HttpPost("login")]
     [AllowAnonymous]
+    [EnableRateLimiting(AuthorizationPolicies.AuthLoginRateLimit)]
     [ProducesResponseType(typeof(LoginResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
     public async Task<ActionResult<LoginResponseDto>> Login(
         [FromBody] LoginRequestDto request,
         CancellationToken ct)
     {
-        var response = await loginUseCase.ExecuteAsync(request, ct);
-        return Ok(response);
+        try
+        {
+            var response = await loginUseCase.ExecuteAsync(request, ct);
+            return Ok(response);
+        }
+        catch (UnauthorizedException)
+        {
+            var remoteIp = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "local";
+            logger.LogWarning(
+                "Intento fallido de login para Email={Email} desde RemoteIp={RemoteIp}",
+                request.Email,
+                remoteIp);
+            throw;
+        }
     }
 
     [HttpGet("planillero/{etapaSedeId:guid}")]
@@ -56,8 +71,20 @@ public sealed class AuthController(
         [FromBody] PlanilleroLoginRequestDto request,
         CancellationToken ct)
     {
-        var response = await planilleroLoginUseCase.ExecuteAsync(request, ct);
-        return Ok(response);
+        try
+        {
+            var response = await planilleroLoginUseCase.ExecuteAsync(request, ct);
+            return Ok(response);
+        }
+        catch (UnauthorizedException)
+        {
+            var remoteIp = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "local";
+            logger.LogWarning(
+                "Intento fallido de login de planillero para EtapaSedeId={EtapaSedeId} desde RemoteIp={RemoteIp}",
+                request.EtapaSedeId,
+                remoteIp);
+            throw;
+        }
     }
 
     [HttpGet("me")]

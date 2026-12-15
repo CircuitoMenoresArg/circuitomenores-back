@@ -40,7 +40,14 @@ public sealed class ExceptionMiddleware(
 
         if (statusCode == HttpStatusCode.InternalServerError)
         {
-            logger.LogError(exception, "Error no controlado en {Method} {Path}", context.Request.Method, context.Request.Path);
+            var remoteIp = context.Connection.RemoteIpAddress?.ToString() ?? "local";
+            logger.LogError(
+                exception,
+                "Error no controlado en {Method} {Path} TraceId={TraceId} RemoteIp={RemoteIp}",
+                context.Request.Method,
+                context.Request.Path.Value,
+                context.TraceIdentifier,
+                remoteIp);
         }
 
         var problem = new ProblemDetails
