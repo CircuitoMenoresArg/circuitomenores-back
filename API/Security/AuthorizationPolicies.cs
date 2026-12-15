@@ -8,4 +8,5 @@ public static class AuthorizationPolicies
     public const string PlanilleroRole = "Planillero";
     public const string PlanilleroOnly = "PlanilleroOnly";
     public const string PlanilleroPinRateLimit = "PlanilleroPin";
+    public const string AuthLoginRateLimit = "AuthLogin";
 }

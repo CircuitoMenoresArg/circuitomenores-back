@@ -19,10 +19,13 @@ Documento guía paso a paso para llevar la plataforma **Circuito de Menores de P
 | **Hito 1** | Base de Datos Completa + Auth JWT y Roles | Back | `feat/modelo-datos-y-auth` | ✅ Mergeado en `develop` *(pendiente PR `develop → main` si querés sellarlo en estable)* |
 | **Hito 2** | Motor Deportivo (`Domain/Services`) | Back | `feat/motor-deportivo` | ✅ Mergeado en `develop` *(PR #4)* |
 | **Hito 3** | Gestión Pre-Torneo y Finanzas | Back + Front | `feat/etapas-inscripciones-finanzas` / `feat/paneles-gestion` | ✅ Completado *(Back + Front)* |
-| **Hito 4** | Operación del Sábado (Zonas, Horarios y Planillero) | Back + Front | `feat/zonas-y-planillero` | ⏳ En curso *(Backend listo en `feat/zonas-y-planillero` — pendiente Front)* |
-| **Hito 5** | Llaves del Domingo y Vista Pública en Vivo | Back + Front | `feat/llaves-y-vista-publica` | ⏳ En curso *(Backend listo en `feat/llaves-y-vista-publica` — pendiente Front)* |
-| **Hito 6** | Deploy a Producción y Simulacro Real | Infra / Back / Front | `chore/config-produccion` | ⬜ Pendiente |
-| **Hito 7** | Extras V2 (Post-primer torneo real) | Back + Front | Varias `feat/*` | ⬜ Backlog V2 |
+| **Hito 4** | Operación del Sábado (Zonas, Horarios y Planillero) | Back + Front | `feat/zonas-y-planillero` | ✅ Completado *(Back + Front)* |
+| **Hito 5** | Llaves del Domingo y Vista Pública en Vivo | Back + Front | `feat/llaves-y-vista-publica` | ✅ Completado *(Back + Front)* |
+| **Hito 6** | Pulido Pre-Producción, Seguridad y UX Pública | Back + Front | `feat/pulido-preproduccion` | ⬜ Pendiente |
+| **Hito 7** | Utilidades de Torneo, PWA y Refactor de Mantenibilidad | Front | `feat/utilidades-pwa-refactor` | ⬜ Pendiente |
+| **Hito 8** | Evolución Deportiva: Ranking Anual, Auditoría y Canchas | Back + Front | `feat/ranking-auditoria-canchas` | ⬜ Pendiente |
+| **Hito 9** | Extras V2 (Respaldo, Difusión y Monetización) | Back + Front | Varias `feat/*` | ⬜ Backlog V2 |
+| **Hito 10** | Deploy a Producción y Simulacro Real | Infra / Back / Front | `chore/config-produccion` | ⬜ Pendiente |
 
 ---
 
@@ -151,11 +154,11 @@ Para **cada tarea** respetamos siempre este circuito:
   - [x] **Recálculo atómico y concurrencia:** ejecutar carga de resultado + recálculo de tabla de posiciones dentro de una **transacción** con control de concurrencia optimista (`xmin` / `RowVersion`).
   - [x] **Cierre de zona / jornada (`Organizador`):** cerrar zona del sábado (con desempate manual opcional si hubiera empate absoluto), bloqueando desde ese momento al planillero y habilitando solo correcciones del organizador.
 - **Tareas Frontend:**
-  - [ ] **Vista `Organizador` de Sábado:** generador de zonas, editor de horarios/canchas, visualización de tablas de posiciones en tiempo real y botón de cierre de zona/jornada (con soporte de desempate manual si aplica).
-  - [ ] **Vista móvil `Planillero`:** acceso directo por URL/QR de sede + teclado numérico para PIN, listado limpio filtrado por cancha/horario del complejo, modal rápido para cargar los 3 sets (o W.O. / Retiro) con confirmación clara y estado de bloqueo cuando el organizador cierra la jornada.
+  - [x] **Vista `Organizador` de Sábado:** generador de zonas, editor de horarios (por categoría/bloque y sin número de cancha fijo), visualización de tablas de posiciones en tiempo real y botón de cierre de zona/jornada (con soporte de desempate manual si aplica).
+  - [x] **Vista móvil `Planillero`:** acceso directo por URL/QR/WhatsApp de sede + teclado numérico para PIN, listado limpio filtrado por categoría/estado, modal rápido para cargar los 3 sets (o W.O. / Retiro) con confirmación clara y estado de bloqueo cuando el organizador cierra la jornada.
 - **Tests obligatorios:**
   - [x] Rate limiting en login de PIN, rechazo `403` si un planillero intenta tocar un partido de otro complejo o de una zona/jornada cerrada, verificación transaccional del recálculo de posiciones.
-  - [ ] Tests de UI para carga de partido normal, tiebreak, supertiebreak y W.O.
+  - [x] Tests de UI para carga de partido normal, tiebreak, supertiebreak y W.O.
 - **Criterio de terminado:** Simulación completa del sábado desde celular (login por PIN, carga de partidos de zona, recálculo automático de posiciones, bloqueo al cerrar); PRs mergeados a `develop` y cierre de Hito a `main`.
 
 ---
@@ -175,10 +178,10 @@ Para **cada tarea** respetamos siempre este circuito:
     - Cacheo en memoria (`IMemoryCache`) con **invalidación explícita** ante cualquier carga/edición de resultado, zona, horario o llave.
     - DTOs públicos estrictos: cero `Dni`, `FechaNacimiento`, `Email`, `Telefono`, montos ni `PinPlanilleroHash`.
 - **Tareas Frontend:**
-  - [ ] **Vista `Organizador` de Domingo:** editor visual de llaves, botón de promoción de pareja a categoría superior y programación de horarios del domingo.
-  - [ ] **Vista Pública Mobile-First (Padres y Jugadores):**
+  - [x] **Vista `Organizador` de Domingo:** editor visual de llaves en árbol de cruces + tabla resumen, botón de promoción de pareja a categoría superior y programación de horarios del domingo.
+  - [x] **Vista Pública Mobile-First (Padres y Jugadores):**
     - Selector de etapa activa + buscador rápido por apellido/nombre, escuelita o categoría.
-    - Pestañas limpias para celular: *Mis Partidos / Cronograma*, *Zonas y Posiciones* y *Llaves*.
+    - Pestañas limpias para celular: *Zonas*, *Llaves* (árbol + tabla *Partidos de las llaves*) y *Cronograma*.
     - Suscripción automática a SignalR por categoría para ver marcadores y clasificados en vivo sin refrescar el navegador.
 - **Tests obligatorios:**
   - [x] `Tests/Security/`: verificar explícitamente que los JSON de `/api/public/*` nunca contienen `dni`, `fechaNacimiento`, `email`, `telefono`, `monto` ni `pin`, y que una etapa con `Publicada = false` no aparece públicamente.
@@ -187,8 +190,84 @@ Para **cada tarea** respetamos siempre este circuito:
 
 ---
 
-### Hito 6 — Deploy a Producción y Simulacro Real
-- **Objetivo:** Tener el MVP corriendo en la nube con costo cercano a `$0` (o ~USD `$5/mes` en competencia) y probarlo bajo condiciones reales antes del primer torneo pago.
+### Hito 6 — Pulido Pre-Producción, Seguridad, Rendimiento y UX Pública *(Back + Front — Tanda 1)*
+- **Ramas sugeridas:** `feat/pulido-preproduccion` (desde `develop` en Back y Front)
+- **Objetivo:** Blindar seguridad, bajar tiempos de carga en celular 4G y elevar la experiencia visual y compartibilidad de la vista pública antes de salir a producción con cientos de padres en simultáneo.
+- **Tareas Backend (`circuitomenores-back`):**
+  - [x] **Rate limiting en login principal:** agregar política anti fuerza bruta sobre `POST /api/auth/login` (en `ServiceCollectionExtensions.cs`) equivalente a la existente para el PIN del planillero.
+  - [x] **Compresión HTTP (Brotli / Gzip):** habilitar `AddResponseCompression()` + `UseResponseCompression()` en `Program.cs` para reducir ~70% el peso de los JSON de zonas, llaves y cronograma.
+  - [x] **Headers de seguridad HTTP:** incorporar middleware liviano con `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` y `Referrer-Policy`.
+  - [x] **Búsqueda completa en padrón (`JugadorRepository.cs`):** permitir que `GET /api/jugadores?buscar=` matchee `"Nombre Apellido"` concatenado con espacio (y normalización sin tildes) para agilizar búsquedas en parejas mixtas.
+  - [x] **Logging estructurado:** configurar logs estructurados (ej. Serilog en consola JSON) para monitorear errores `500`, intentos fallidos de login y reconexiones de SignalR en torneo.
+- **Tareas Frontend (`circuitomenores-front`):**
+  - [x] **Code-splitting por rutas (`App.tsx`):** cargar paneles de SuperAdmin, Organizador, Profesor y Planillero con `React.lazy` + `Suspense` para reducir el bundle inicial de la vista pública (~631 KB actuales).
+  - [x] **Meta tags Open Graph para WhatsApp (`index.html`):** configurar `og:title`, `og:description`, `og:image` (logo del circuito) y `theme-color` (`#132219`) para que los links compartidos muestren tarjeta previa.
+  - [x] **Deep-link de categoría + botón Compartir (`InicioPublicoPage.tsx`):** sincronizar `?cat=...&tab=...` en la URL y agregar botón rápido de **Compartir por WhatsApp / Copiar enlace**.
+  - [x] **Botón "Cómo llegar" con Google Maps:** en cada sede (Cronograma y tabla *Partidos de las llaves*), abrir `https://maps.google.com/?q=...` (o `EtapaSede.GoogleMapsUrl` si se suma en Back).
+  - [x] **Skeletons cálidos (`bg-arena animate-pulse`):** reemplazar textos planos `"Cargando..."` por esqueletos acordes a las tarjetas de zonas, llaves y listados.
+  - [x] **Sistema de Toasts flotantes:** mostrar confirmaciones de guardado (`mensajeOk`) en un toast visible sin importar la posición de scroll.
+  - [x] **Indicadores deportivos en tablas y estados vacíos:** resaltar con barra lateral verde los puestos que clasifican a llaves (1°/2°) en cada zona y unificar estados vacíos y transiciones de modales/tabs.
+- **Tests obligatorios:**
+  - [x] Back: test de rate limiting `429` en `POST /api/auth/login`, headers de seguridad en respuestas y búsqueda `"Nombre Apellido"` en `GET /api/jugadores`.
+  - [x] Front: test de deep-link por query params en `InicioPublicoPage.test.tsx`, verificación de toasts y carga diferida de rutas.
+- **Criterio de terminado:** Bundle inicial reducido, tarjeta previa correcta al compartir por WhatsApp, endpoints protegidos contra fuerza bruta y test suite completo en verde en Back y Front.
+
+---
+
+### Hito 7 — Utilidades de Torneo, PWA y Refactor de Mantenibilidad *(Frontend — Tanda 2)*
+- **Ramas sugeridas:** `feat/utilidades-pwa-refactor` (desde `develop` en Front)
+- **Objetivo:** Sumar herramientas operativas clave para organizadores/planilleros en complejo y pagar deuda técnica de archivos grandes en el Frontend.
+- **Tareas Frontend (`circuitomenores-front`):**
+  - [ ] **Exportar Caja a CSV/Excel (`OrganizadorCajaTab`):** descarga directa del resumen por escuelita y detalle de pagos para rendición de cuentas del club.
+  - [ ] **Impresión / Guardar PDF limpio (`@media print`):** hoja de estilos de impresión para el cuadro de llaves y cronograma del sábado (cartelera del complejo o envío por WhatsApp).
+  - [ ] **PWA instalable (`manifest.webmanifest`):** íconos, nombre corto y colores de marca (`#132219` / `#F6F4EC`) para instalar la web en la pantalla de inicio del celular.
+  - [ ] **Indicador de conectividad en Planillero (`PlanilleroPartidosPage.tsx`):** detectar pérdida de señal 4G (`navigator.onLine` / error de red) y avisar antes de cargar un resultado.
+  - [ ] **Carga masiva de alumnos (CSV) / carga rápida en serie (`ProfeJugadoresPage.tsx`):** permitir importar o cargar varios alumnos seguidos cuando se suma una escuelita nueva.
+  - [ ] **Refactor y limpieza técnica:**
+    - Dividir `OrganizadorEtapaPage.tsx` (~67 KB) en subcomponentes dedicados (`OrganizadorConfigTab`, `OrganizadorSedesTab`, `OrganizadorCajaTab`).
+    - Dividir `InicioPublicoPage.tsx` (~40 KB) extrayendo subcomponentes de Buscador, Zonas y Cronograma.
+    - Eliminar `scripts/seed-dev.mjs` duplicado y mantener `scripts/seed-demo-completo.mjs` como único seed oficial.
+- **Tests obligatorios:**
+  - [ ] Tests unitarios de exportación CSV (formato de columnas y montos) y detección de estado sin conexión en `PlanilleroFlow.test.tsx`.
+  - [ ] Regresión completa (`npm test`, `npm run lint`, `npm run build`) tras el refactor de componentes.
+- **Criterio de terminado:** Caja exportable, impresión limpia de llaves/cronograma, app instalable en celular y `OrganizadorEtapaPage` / `InicioPublicoPage` modularizados sin pérdida funcional.
+
+---
+
+### Hito 8 — Evolución Deportiva: Ranking Anual, Auditoría y Simplificación de Canchas *(Back + Front — Tanda 3)*
+- **Ramas sugeridas:** `feat/ranking-auditoria-canchas` (desde `develop` en Back y Front)
+- **Objetivo:** Explotar el historial de etapas finalizadas para calcular el ranking anual del circuito, agregar trazabilidad de cambios en resultados y alinear el contrato de horarios eliminando el número de cancha fijo en el Backend.
+- **Tareas Backend (`circuitomenores-back`):**
+  - [ ] **Ranking Anual del Circuito:** cálculo automático de puntos acumulados por año, categoría y jugador/pareja a partir de etapas `Finalizada` (Campeón, Finalista, Semifinal, Cuartos, Zona) con endpoint público cacheado (`GET /api/public/ranking`).
+  - [ ] **Auditoría de resultados:** registrar en entidad/tabla de auditoría quién cargó, modificó o deshizo un resultado de partido y la marca temporal UTC, visible para `Organizador` y `SuperAdmin`.
+  - [ ] **Simplificación de `NumeroCancha` en `HorarioService`:** hacer `NumeroCancha` opcional/nullable en `AsignarHorarioPartidoDto` y validar capacidad únicamente contando partidos simultáneos (`cantidadPartidosEnFranja < jornada.CantidadCanchas`) en lugar de colisiones por número de cancha fijo.
+  - [ ] **Respaldos y política de migraciones en producción:** configurar script/job de backup diario automático de PostgreSQL (`pg_dump`) y separar ejecución de migraciones EF Core de la app en producción (`AutoMigrate = false` en prod).
+- **Tareas Frontend (`circuitomenores-front`):**
+  - [ ] **Vista Pública de Ranking Anual:** nueva pestaña/página para consultar posiciones acumuladas del año por categoría y escuelita (sin exponer datos sensibles de menores).
+  - [ ] **Historial de auditoría en Organizador:** ver quién y cuándo cargó o corrigió un marcador ante consultas en mesa de control.
+  - [ ] **Limpieza de `asignacionHorarios.ts`:** quitar el cálculo interno de `numeroCancha` del Frontend una vez simplificado el DTO en el Backend.
+- **Tests obligatorios:**
+  - [ ] Back: cálculo exacto de puntaje anual, registro de auditoría en carga/corrección/deshacer resultado, y validación de simultaneidad en `HorarioService` sin número de cancha.
+  - [ ] Security: verificar que `/api/public/ranking` no expone `dni`, `fechaNacimiento` ni datos de contacto.
+  - [ ] Front: tests de visualización de ranking anual y envío simplificado de horarios.
+- **Criterio de terminado:** Ranking anual funcionando sobre etapas finalizadas, auditoría trazable de marcadores y contrato de horarios alineado en Back y Front.
+
+---
+
+### Hito 9 — Extras V2 *(Backlog futuro — Respaldo, Difusión y Monetización)*
+- **Objetivo:** Sumar funcionalidades de respaldo en Storage externo, difusión y monetización extra una vez estabilizada la operación y la evolución deportiva.
+- **Backlog V2:**
+  - [ ] Subida de foto de la planilla de papel como respaldo interno (compresión en el navegador a ~100 KB + **Supabase Storage**, **Cloudinary** o **Cloudflare R2**, accesible solo para `Organizador` y `SuperAdmin`).
+  - [ ] Sección pública de **Flyers de próximas etapas** e **Historial visual de ediciones pasadas** (campeones, subcampeones y cuadros archivados).
+  - [ ] **Banners de sponsors locales** en la vista pública (monetización adicional).
+  - [ ] Cola de reintento / sincronización offline avanzada para planilleros en clubes con pérdida total de señal.
+  - [ ] **Logos de escuelitas** (subida liviana al mismo Storage externo de V2 + avatar fallback por iniciales en el Frontend).
+
+---
+
+### Hito 10 — Deploy a Producción y Simulacro Real
+- **Rama sugerida:** `chore/config-produccion` (desde `develop` en Back y Front)
+- **Objetivo:** Tener la plataforma completa corriendo en la nube con costo cercano a `$0` (o ~USD `$5/mes` en competencia) y probarla bajo condiciones reales antes del primer torneo pago.
 - **Checklist de infraestructura y despliegue:**
   - [ ] **Base de datos:** crear proyecto PostgreSQL 16 en **Neon.tech** o **Supabase** (tier gratuito) y aplicar migraciones iniciales.
   - [ ] **Backend API:** desplegar `circuitomenores-back` desde `main` usando su `Dockerfile` en **Railway** o **Render** (usar plan pago mínimo ~USD `$5/mes` durante los meses de torneo para evitar cold starts / sleep en pleno sábado).
@@ -198,19 +277,6 @@ Para **cada tarea** respetamos siempre este circuito:
     - Cargar los datos de un torneo anterior real (~30–40 parejas, varias escuelitas, parejas mixtas y distintas sedes).
     - Correr pagos mixtos, sábado de zonas con 2–3 celulares como planilleros, promoción de 1 pareja a categoría superior, llaves del domingo y consulta pública concurrente desde varios teléfonos.
 - **Criterio de terminado:** Flujo completo validado sin errores en entorno productivo real antes de cobrar la primera etapa.
-
----
-
-### Hito 7 — V2 / Extras *(Post-lanzamiento, después del primer torneo real)*
-- **Objetivo:** Sumar funcionalidades de respaldo, difusión y monetización extra sin haber retrasado el lanzamiento del MVP.
-- **Backlog V2:**
-  - [ ] Subida de foto de la planilla de papel como respaldo interno (compresión en el navegador a ~100 KB + **Supabase Storage**, **Cloudinary** o **Cloudflare R2**, accesible solo para `Organizador` y `SuperAdmin`).
-  - [ ] Sección pública de **Flyers de próximas etapas** e **Historial de ediciones pasadas** (campeones, subcampeones y cuadros archivados).
-  - [ ] **Banners de sponsors locales** en la vista pública (monetización adicional).
-  - [ ] Exportación a PDF / impresión de planillas físicas para entregar a los complejos el viernes.
-  - [ ] Cola de reintento / soporte offline básico para planilleros en clubes con mala señal 4G.
-  - [ ] Botón **"Cómo llegar" con Google Maps** por sede (`EtapaSede.GoogleMapsUrl` opcional validada a dominios oficiales de Maps + fallback gratuito por búsqueda de dirección; *quick win* `$0` evaluable antes del Hito 6 si hay margen).
-  - [ ] **Logos de escuelitas** (subida liviana al mismo Storage externo de V2 + avatar fallback por iniciales en el Frontend).
 
 ---
 

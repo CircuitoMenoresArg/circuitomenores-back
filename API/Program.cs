@@ -24,6 +24,7 @@ builder.Services.AddApiServices(builder.Configuration);
 
 var app = builder.Build();
 
+app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseMiddleware<ExceptionMiddleware>();
 app.UseForwardedHeaders();
 
@@ -45,6 +46,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors();
+app.UseResponseCompression();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
