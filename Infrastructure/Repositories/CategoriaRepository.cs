@@ -14,4 +14,11 @@ public sealed class CategoriaRepository(AppDbContext dbContext) : ICategoriaRepo
             .OrderBy(c => c.Orden)
             .ToListAsync(ct);
     }
+
+    public async Task<bool> ExistsAsync(Guid id, CancellationToken ct = default)
+    {
+        return await dbContext.Categorias
+            .AsNoTracking()
+            .AnyAsync(c => c.Id == id, ct);
+    }
 }

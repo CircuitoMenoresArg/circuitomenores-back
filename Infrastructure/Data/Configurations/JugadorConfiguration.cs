@@ -21,10 +21,18 @@ public sealed class JugadorConfiguration : IEntityTypeConfiguration<Jugador>
             .HasFilter("\"Dni\" IS NOT NULL");
 
         builder.Property(j => j.EscuelitaId).IsRequired();
+        builder.Property(j => j.CategoriaHabitualId).IsRequired(false);
 
         builder.HasOne(j => j.Escuelita)
             .WithMany(e => e.Jugadores)
             .HasForeignKey(j => j.EscuelitaId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(j => j.CategoriaHabitual)
+            .WithMany()
+            .HasForeignKey(j => j.CategoriaHabitualId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.HasIndex(j => j.CategoriaHabitualId);
     }
 }

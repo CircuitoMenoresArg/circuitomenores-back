@@ -9,11 +9,14 @@ public sealed record JugadorDto(
     string? Dni,
     DateOnly? FechaNacimiento,
     Guid EscuelitaId,
-    string EscuelitaNombre);
+    string EscuelitaNombre,
+    Guid? CategoriaHabitualId = null,
+    string? CategoriaHabitualNombre = null);
 
 public sealed record GuardarJugadorDto(
     [Required] [MaxLength(80)] string Nombre,
     [Required] [MaxLength(80)] string Apellido,
     [MaxLength(20)] string? Dni,
     DateOnly? FechaNacimiento,
-    [Required] Guid EscuelitaId);
+    [Required] Guid EscuelitaId,
+    Guid? CategoriaHabitualId = null);

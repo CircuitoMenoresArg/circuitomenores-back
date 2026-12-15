@@ -123,6 +123,46 @@ public sealed class EntitiesInvariantsTests
     }
 
     [Fact]
+    public void Jugador_CategoriaHabitual_DebePermitirAltaActualizacionYRechazarGuidVacio()
+    {
+        var escuelitaId = Guid.NewGuid();
+        var catInicial = Guid.NewGuid();
+        var catAscenso = Guid.NewGuid();
+
+        var jugador = new Jugador(
+            Guid.NewGuid(),
+            "Mateo",
+            "Rojas",
+            escuelitaId,
+            "46111222",
+            new DateOnly(2014, 3, 10),
+            catInicial);
+
+        Assert.Equal(catInicial, jugador.CategoriaHabitualId);
+
+        jugador.Actualizar("Mateo", "Rojas", "46111222", new DateOnly(2014, 3, 10), escuelitaId, catAscenso);
+        Assert.Equal(catAscenso, jugador.CategoriaHabitualId);
+
+        jugador.Actualizar("Mateo", "Rojas", "46111222", new DateOnly(2014, 3, 10), escuelitaId, null);
+        Assert.Null(jugador.CategoriaHabitualId);
+
+        Assert.Throws<DomainException>(() => new Jugador(
+            Guid.NewGuid(),
+            "Otro",
+            "Jugador",
+            escuelitaId,
+            categoriaHabitualId: Guid.Empty));
+
+        Assert.Throws<DomainException>(() => jugador.Actualizar(
+            "Mateo",
+            "Rojas",
+            "46111222",
+            new DateOnly(2014, 3, 10),
+            escuelitaId,
+            Guid.Empty));
+    }
+
+    [Fact]
     public void Pareja_NoDebePermitirMismoJugadorEnAmbosSlots()
     {
         var jugadorId = Guid.NewGuid();

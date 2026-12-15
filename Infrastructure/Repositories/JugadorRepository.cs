@@ -10,16 +10,23 @@ public sealed class JugadorRepository(AppDbContext dbContext) : IJugadorReposito
     public async Task<IReadOnlyList<Jugador>> GetAllAsync(
         Guid? escuelitaId = null,
         string? buscar = null,
+        Guid? categoriaId = null,
         CancellationToken ct = default)
     {
         var query = dbContext.Jugadores
             .AsNoTracking()
             .Include(j => j.Escuelita)
+            .Include(j => j.CategoriaHabitual)
             .AsQueryable();
 
         if (escuelitaId.HasValue)
         {
             query = query.Where(j => j.EscuelitaId == escuelitaId.Value);
+        }
+
+        if (categoriaId.HasValue)
+        {
+            query = query.Where(j => j.CategoriaHabitualId == categoriaId.Value);
         }
 
         if (!string.IsNullOrWhiteSpace(buscar))
@@ -39,6 +46,7 @@ public sealed class JugadorRepository(AppDbContext dbContext) : IJugadorReposito
         return await dbContext.Jugadores
             .AsNoTracking()
             .Include(j => j.Escuelita)
+            .Include(j => j.CategoriaHabitual)
             .FirstOrDefaultAsync(j => j.Id == id, ct);
     }
 
