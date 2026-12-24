@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Hosting;
+
 namespace API.Middleware;
 
 /// <summary>
@@ -13,6 +15,12 @@ public sealed class SecurityHeadersMiddleware(RequestDelegate next)
             headers.TryAdd("X-Content-Type-Options", "nosniff");
             headers.TryAdd("X-Frame-Options", "DENY");
             headers.TryAdd("Referrer-Policy", "strict-origin-when-cross-origin");
+            headers.TryAdd("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+
+            if (!context.RequestServices.GetRequiredService<IWebHostEnvironment>().IsDevelopment())
+            {
+                headers.TryAdd("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; base-uri 'none'");
+            }
             return Task.CompletedTask;
         });
 

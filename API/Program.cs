@@ -12,6 +12,12 @@ using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
+if (!builder.Environment.IsDevelopment())
+{
+    builder.WebHost.ConfigureKestrel(options =>
+        options.Limits.MaxRequestBodySize = 10 * 1024 * 1024);
+}
+
 var port = Environment.GetEnvironmentVariable("PORT");
 if (int.TryParse(port, out var portNumber) && portNumber > 0)
 {
@@ -28,7 +34,13 @@ app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseMiddleware<ExceptionMiddleware>();
 app.UseForwardedHeaders();
 
-if (app.Configuration.GetValue<bool>("Database:AutoMigrate"))
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+}
+
+if (app.Configuration.GetValue<bool>("Database:AutoMigrate") &&
+    app.Environment.IsDevelopment())
 {
     using var scope = app.Services.CreateScope();
     var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();

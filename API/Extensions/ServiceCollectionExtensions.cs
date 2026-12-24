@@ -75,8 +75,35 @@ public static class ServiceCollectionExtensions
         services.Configure<ForwardedHeadersOptions>(options =>
         {
             options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-            options.KnownNetworks.Clear();
-            options.KnownProxies.Clear();
+
+            var knownProxy = configuration["FORWARDING_KNOWN_PROXY"];
+            var knownNetwork = configuration["FORWARDING_KNOWN_NETWORK"];
+
+            if (string.IsNullOrWhiteSpace(knownProxy) &&
+                string.IsNullOrWhiteSpace(knownNetwork))
+            {
+                options.KnownNetworks.Clear();
+                options.KnownProxies.Clear();
+            }
+            else
+            {
+                if (System.Net.IPAddress.TryParse(knownProxy, out var proxyAddress))
+                {
+                    options.KnownNetworks.Clear();
+                    options.KnownProxies.Add(proxyAddress);
+                }
+
+                if (!string.IsNullOrWhiteSpace(knownNetwork))
+                {
+                    var parts = knownNetwork.Split('/', StringSplitOptions.TrimEntries);
+                    if (parts.Length == 2 &&
+                        System.Net.IPAddress.TryParse(parts[0], out var networkAddress) &&
+                        int.TryParse(parts[1], out var prefixLength))
+                    {
+                        options.KnownNetworks.Add(new Microsoft.AspNetCore.HttpOverrides.IPNetwork(networkAddress, prefixLength));
+                    }
+                }
+            }
         });
 
         services.AddRateLimiter(_ => { });
